@@ -1,0 +1,94 @@
+Arnoex v0.1
+============
+
+ARNOEX is an independently maintained modified version based on ARTEX.
+
+Upstream ARTEX project:
+https://github.com/Autumn-27/ARTEX
+
+Reference maintenance baseline:
+https://github.com/jaykwok/ARTEX
+
+Original copyright notices, attribution and license terms are retained.
+Original ARTEX source and historical changes remain the work of their
+respective authors.
+
+ARNOEX modifications include branding and interface changes, task/agent
+configuration additions, CYB integration changes, security hardening, and
+removal of the upstream automatic update integration.
+
+ARNOEX is not an official release of the upstream ARTEX project.
+
+This project is distributed under the terms of the GNU Affero General
+Public License v3.0. See the accompanying LICENSE file.
+
+Modification date: 2026-12-18
+
+Additional source credits
+-------------------------
+
+The source comments credit the following projects for portions of this work.
+
+- reArtex (pathguard)
+- BaaRai/ARTEX (egress and task goal checks)
+- Pojun (evidence classification and regression records)
+- dsh-purge-community (portions of purge/purge.go)
+
+Other notices retained in this source tree
+------------------------------------------
+
+- web/LICENSE contains the MIT notice for the original frontend template.
+- web/src/styles/ui-variants.css retains the shadcn MIT notice.
+- web/src/assets/fonts/LICENSE.txt covers the bundled Geist fonts under
+  the SIL Open Font License 1.1.
+
+Notice for material credited to dsh-purge-community
+---------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 小杨
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Notice for Lucide icons
+-----------------------
+
+The inline SVG node icons in
+web/src/app/(main)/function/tasks/detail/_tabs/coverage-graph-tab.tsx
+are derived from Lucide v1.22.0 (https://lucide.dev,
+https://github.com/lucide-icons/lucide), Copyright (c) 2026 Lucide Icons
+and Contributors, licensed under the ISC License. Three of the icons are
+derived from the Feather project (https://feathericons.com), Copyright
+(c) 2013-present Cole Bemis, licensed under the MIT License.
+
+The complete ISC and Feather MIT license texts are retained at:
+THIRD_PARTY_NOTICES/Lucide-LICENSE.txt
+
+Notice for unrestricted-prompt.md
+---------------------------------
+
+unrestricted-prompt.md is based on prompts/engine-v2.md from
+@xqpsec/dsh-jailbreak v2.1.1 (https://github.com/xqpsec/dsh-jailbreak),
+Copyright (c) 2026 dsh-jailbreak contributors, licensed under
+AGPL-3.0-only. ARNOEX wraps the prompt in an <unrestricted_mode> block and
+adds the artex-unrestricted:inject marker while retaining the prompt body.
+
+The upstream NOTICE, LICENSE, LICENSE-GATE, LICENSE-COMMERCIAL.md and
+SCOPE.md are retained under THIRD_PARTY_NOTICES/dsh-jailbreak/.
