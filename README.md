@@ -6,10 +6,13 @@ ARNOEX 是基于 ARTEX 的独立二开分支：技术源头为原始 ARTEX v0.3.
 
 - 任务按主 Agent / Planner / Worker 分别绑定 LLM Profile；
 - 独立、只读的 AI 顾问，支持通用 / 防御性模板与任务内 `ask_advisor`；
+- 新增 CYB 联动：支持手动填写地址、读取 CyberStrikeAI MCP 工具目录、同步与直接调用工具；
 - 持久化工具调用日志与启动恢复核对，副作用未决时先阻断，人工对账后再续跑；
 - `/api/run-stats` 运行结果分类与耗时统计（进程内统计，重启后清零）；
 - 增强审计脱敏、环境变量清洗、任务目录与进程树隔离；
 - 独立 ARNOEX 品牌与前端交互调整，禁用上游自动更新。
+
+> **命名与文件说明**：ARNOEX 为了兼容历史部署和数据，仍沿用 `artex.exe`、`start.bat` / `start.sh`、`data/artex.sqlite`、Go module `github.com/jaykwok/artex`、`ARTEX_*` 环境变量和 `artex_token` cookie 等 ARTEX 历史标识。这些名称只是兼容标识，不代表本包是 ARTEX 官方版本；下载后看到的 `artex.exe` 即为 ARNOEX 的可执行程序，数据库默认位于 `data/artex.sqlite`。
 
 ARNOEX 采用独立品牌、版本线和维护策略，与原始 ARTEX 项目及其他维护分支不存在官方隶属、赞助或背书关系。
 
