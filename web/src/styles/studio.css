@@ -1,0 +1,36 @@
+/* Shared layout primitives. Palette and brand overrides live in arnoex.css. */
+@layer components {
+  [data-slot="sidebar-inset"] h1 { text-wrap: balance; line-height: 1.35; }
+  [data-sidebar="menu-button"][data-active="true"] { box-shadow: inset 3px 0 var(--primary); }
+  [data-slot="table"] { font-variant-numeric: tabular-nums; }
+  [data-slot="table-head"] { background: var(--muted); color: var(--muted-foreground); font-size: .8125rem; }
+  [data-slot="input"] { background-color: var(--card); }
+}
+.studio-entry { display: grid; min-height: 100dvh; background: var(--background); }
+.studio-brand { position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 1rem; padding: 2rem; color: white; background: #101637; }
+.studio-brand img { width: 3rem; filter: brightness(0) invert(1); }
+.studio-brand strong { font-size: 1.6rem; letter-spacing: .16em; }
+.studio-brand svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.studio-form { width: min(100%, 26rem); margin: auto; padding: 2.5rem 1.5rem; }
+.studio-form h2 { font-size: 1.75rem; font-weight: 650; letter-spacing: -.03em; }
+.studio-form h2 + p { margin-top: .6rem; font-size: .9rem; line-height: 1.7; }
+.studio-form form { margin-top: 2rem; gap: 1.25rem; }
+.studio-form :is(input,button[type="submit"]) { min-height: 2.875rem; }
+.studio-form button[type="submit"] { margin-top: .5rem; font-weight: 600; }
+@media (max-width: 63.99rem) {
+  .studio-entry { grid-template-rows: auto 1fr; }
+  .studio-brand { padding: 1.25rem 1.5rem; }
+  .studio-brand svg { width: 48%; left: auto; }
+}
+@media (min-width: 64rem) {
+  .studio-entry { grid-template-columns: 45% 1fr; }
+  .studio-brand { justify-content: center; flex-direction: column; padding-bottom: 18vh; }
+  .studio-brand img { width: 7rem; }
+  .studio-brand strong { font-size: clamp(2rem, 3.25vw, 4rem); padding-left: .16em; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-form { animation: studio-enter .36s ease-out; }
+  .studio-form button[type="submit"]:enabled:hover { transform: translateY(-1px); }
+  .studio-form :is(input,button) { transition: transform .16s, box-shadow .16s, background-color .16s, border-color .16s; }
+}
+@keyframes studio-enter { from { opacity: 0; transform: translateY(8px); } }

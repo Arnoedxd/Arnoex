@@ -1,0 +1,887 @@
+html:is(:not([data-theme-preset]), [data-theme-preset="default"]) {
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --radius: 0.75rem;
+  --background: #f5f1ec;
+  --foreground: #1d1714;
+  --card: #fffdfa;
+  --card-foreground: #1d1714;
+  --primary: #c2410c;
+  --primary-foreground: #fff8f2;
+  --ring: #ea580c;
+  --secondary: #efe8e0;
+  --secondary-foreground: #2a201a;
+  --muted: #f1ebe4;
+  --muted-foreground: #766a60;
+  --border: #e3d9cf;
+  --input: #d5c8bd;
+  --accent: #ffefe3;
+  --accent-foreground: #9a3412;
+  --chart-1: #ea580c;
+  --chart-2: #f59e0b;
+  --chart-3: #b45309;
+  --chart-4: #fb7185;
+  --chart-5: #78716c;
+  --sidebar: #17120f;
+  --sidebar-foreground: #efe5db;
+  --sidebar-border: #2f251e;
+  --sidebar-accent: #2e2017;
+  --sidebar-accent-foreground: #ffb58c;
+  --sidebar-ring: #fb923c;
+  --popover: #fffdfa;
+  --popover-foreground: #1d1714;
+}
+html.dark:is(:not([data-theme-preset]), [data-theme-preset="default"]) {
+  --background: #090807;
+  --foreground: #f5eee8;
+  --card: #13110f;
+  --card-foreground: #f5eee8;
+  --primary: #fb923c;
+  --primary-foreground: #200f05;
+  --ring: #fb923c;
+  --secondary: #1d1916;
+  --secondary-foreground: #efe6dd;
+  --muted: #1c1815;
+  --muted-foreground: #a99d92;
+  --border: #2d251f;
+  --input: #433a33;
+  --accent: #312017;
+  --accent-foreground: #ffc19c;
+  --chart-1: #fb923c;
+  --chart-2: #fbbf24;
+  --chart-3: #f97316;
+  --chart-4: #fb7185;
+  --chart-5: #a8a29e;
+  --sidebar: #0e0c0b;
+  --sidebar-foreground: #ded4ca;
+  --sidebar-border: #28201b;
+  --sidebar-ring: #fb923c;
+  --sidebar-accent: #2c1c14;
+  --sidebar-accent-foreground: #ffb58c;
+  --popover: #171311;
+  --popover-foreground: #f5eee8;
+}
+.studio-brand {
+  background: #181718;
+}
+.studio-brand svg {
+  opacity: 0.95;
+}
+@media (min-width: 64rem) {
+  .studio-brand {
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: clamp(3rem, 6vw, 7rem);
+  }
+  .studio-brand svg {
+    height: 72%;
+    top: auto;
+  }
+  .studio-brand img {
+    width: clamp(4rem, 6vw, 6rem);
+  }
+  .studio-brand strong {
+    line-height: 1.05;
+  }
+}
+@media (max-width: 63.99rem) {
+  .studio-brand svg {
+    width: 36%;
+    max-width: 15rem;
+  }
+  .studio-form {
+    padding-block: clamp(1.25rem, 5vh, 2.5rem);
+  }
+}
+.studio-brand img {
+  filter: none;
+}
+.studio-brand strong {
+  letter-spacing: -0.045em;
+  padding: 0;
+  font-weight: 650;
+}
+[data-sidebar="header"] .arnoex-lockup {
+  height: 3.5rem;
+  gap: 0.7rem;
+  font-size: 1.32rem;
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  color: var(--sidebar-foreground);
+}
+[data-collapsible="icon"] .arnoex-lockup img {
+  width: 26px;
+  height: 26px;
+}
+[data-collapsible="icon"] .arnoex-lockup {
+  justify-content: center;
+  padding: 0 !important;
+}
+[data-collapsible="icon"] .arnoex-lockup span {
+  display: none;
+}
+[data-sidebar="group-label"] {
+  color: color-mix(in srgb, var(--sidebar-foreground) 80%, transparent);
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+[data-sidebar="content"] {
+  gap: 0.375rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sidebar-border) transparent;
+}
+[data-sidebar="content"] [data-sidebar="menu"] {
+  gap: 0.125rem;
+}
+[data-sidebar="content"] [data-sidebar="menu-button"] {
+  min-height: 2.125rem;
+  gap: 0.625rem;
+  border-radius: 0.5rem;
+}
+[data-sidebar="content"] [data-sidebar="menu-button"] > svg:first-child {
+  stroke-width: 1.75;
+}
+[data-collapsible="icon"] [data-sidebar="content"] [data-sidebar="menu-button"] {
+  min-height: 2rem;
+}
+[data-collapsible="icon"] [data-sidebar="content"] {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+@media (pointer: coarse) {
+  [data-mobile="true"] [data-sidebar="content"] [data-sidebar="menu-button"] {
+    min-height: 2.75rem;
+  }
+}
+[data-sidebar="menu-button"][data-active="true"] {
+  box-shadow: inset 3px 0 var(--sidebar-accent-foreground);
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+}
+[data-sidebar="footer"] {
+  border-top: 1px solid var(--sidebar-border);
+}
+[data-sidebar="header"] .arnoex-lockup img {
+  border-radius: 0;
+}
+[data-sidebar="content"] [data-sidebar="group"] + [data-sidebar="group"] {
+  border-top: 1px solid var(--sidebar-border);
+  padding-top: 0.75rem;
+}
+@media (min-width: 768px) and (max-height: 950px) and (pointer: fine) {
+  [data-sidebar="content"] [data-sidebar="menu-button"] {
+    min-height: 2rem;
+  }
+  [data-sidebar="content"] [data-sidebar="menu"] {
+    gap: 1px;
+  }
+  [data-sidebar="content"] [data-sidebar="group-label"] {
+    height: 1.5rem;
+  }
+}
+.arnoex-bar {
+  height: 3.875rem;
+  background: var(--card);
+  border-color: var(--border);
+}
+.arnoex-bar button[data-slot="button"]:not(:focus-visible) {
+  box-shadow: none;
+}
+.arnoex-version {
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.03em;
+}
+/* Shared appearance for framed and edge-to-edge layouts. Keep page padding separate. */
+:is(.arnoex-workspace, [data-slot="sidebar-inset"]) h1 {
+  letter-spacing: -0.035em;
+  font-size: clamp(1.3rem, 1.5vw, 1.75rem);
+  font-weight: 650;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+:is(.arnoex-workspace, [data-slot="sidebar-inset"]) [data-slot="card"] {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px #09090b06;
+}
+:is(.arnoex-workspace, [data-slot="sidebar-inset"]) [data-slot="card"] [data-slot="card"] {
+  box-shadow: none;
+}
+:is(.arnoex-workspace, [data-slot="sidebar-inset"]) [data-slot="tabs-trigger"][data-state="active"] {
+  color: var(--primary);
+  font-weight: 600;
+}
+:is(.arnoex-workspace, [data-slot="sidebar-inset"]) [data-slot="table-head"] {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+:is(.arnoex-workspace, [data-slot="sidebar-inset"]) [data-slot="table-row"]:hover {
+  background-color: color-mix(in srgb, var(--accent) 44%, transparent);
+}
+[data-slot="dialog-content"],
+[data-slot="alert-dialog-content"] {
+  border-radius: 1rem;
+  box-shadow: 0 22px 75px #06182130;
+}
+/* Keep the original version label and toolbar controls visible on small screens. */
+@media (max-width: 48rem) {
+  .arnoex-bar {
+    height: auto;
+    min-height: 3.25rem;
+  }
+  .arnoex-bar > div {
+    flex-wrap: wrap;
+    row-gap: 0.375rem;
+    padding-block: 0.5rem;
+  }
+  .arnoex-bar > div > div {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+  .arnoex-bar > div > div:last-child {
+    margin-inline-start: auto;
+  }
+  .arnoex-version {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-sidebar="menu-button"],
+  :is(.arnoex-workspace, [data-slot="sidebar-inset"]) [data-slot="table-row"] {
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+}
+
+/* Default appearance only. Leave semantic states and individual utility overrides intact. */
+@layer components {
+  :where(html:not([data-theme-preset]), html[data-theme-preset="default"]) {
+    --ax-control-radius: 0.5rem;
+    --ax-overlay-shadow: 0 1px 3px #0000000a, 0 12px 32px #09090b14;
+  }
+  :where(html:not([data-theme-preset]), html[data-theme-preset="default"])
+    :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+    caret-color: var(--primary);
+    border-radius: var(--ax-control-radius);
+    font-variant-numeric: tabular-nums;
+  }
+  :where(html:not([data-theme-preset]), html[data-theme-preset="default"])
+    :is([data-slot="input"], [data-slot="textarea"])::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1;
+  }
+  :where(html:not([data-theme-preset]), html[data-theme-preset="default"])
+    :is([data-slot="select-content"], [data-slot="dropdown-menu-content"], [data-slot="popover-content"]) {
+    box-shadow: var(--ax-overlay-shadow);
+    font-variant-numeric: tabular-nums;
+  }
+  :where(html:not([data-theme-preset]), html[data-theme-preset="default"]) [data-slot="badge"] {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.015em;
+  }
+}
+@media (forced-colors: active) {
+  :is(button, a, input, textarea, [role="combobox"]):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+  [data-sidebar="menu-button"][data-active="true"] {
+    outline: 1px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* Ember — a continuous settings surface rather than stacked tiles. */
+.ember-heading {
+  padding-block: 0.35rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.ember-heading p {
+  margin-top: 0.4rem;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+.ember-notify,
+.ember-logs {
+  width: 100%;
+  margin-inline: auto;
+  min-width: 0;
+}
+.ember-notify {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+  max-width: 92rem;
+  align-items: start;
+}
+.ember-notify > * {
+  min-width: 0;
+}
+.ember-heading,
+.ember-stats {
+  grid-column: 1 / -1;
+}
+.ember-stats {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 0.5rem;
+}
+.ember-notify .ember-stats [data-slot="card"] {
+  box-shadow: none;
+  border: none;
+  background: transparent;
+  border-radius: 0;
+}
+.ember-stats p:nth-child(2) {
+  font-size: 1.45rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+.ember-settings [data-slot="card-content"] > div {
+  min-width: 0;
+  line-height: 1.65;
+}
+.ember-settings input {
+  height: 2.55rem;
+  background: var(--background);
+}
+.ember-settings input:focus {
+  background: var(--card);
+}
+.ember-settings [data-slot="card-header"] {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.ember-notify .ember-tabs {
+  background: none;
+  border-bottom: 1px solid var(--border);
+  width: 100%;
+  border-radius: 0;
+  justify-content: flex-start;
+  gap: 1.5rem;
+  height: auto;
+  padding: 0;
+}
+.ember-notify .ember-tabs [data-slot="tabs-trigger"] {
+  flex: none;
+  border: none;
+  border-radius: 0;
+  background: none;
+  padding: 0 0.25rem 0.8rem;
+  box-shadow: none;
+}
+.ember-notify .ember-tabs [data-state="active"] {
+  box-shadow: inset 0 -2px var(--primary);
+}
+.ember-channels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+}
+.ember-add {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 9rem;
+  padding: 1rem;
+  cursor: pointer;
+  color: var(--primary);
+  border: 1px dashed color-mix(in srgb, var(--primary) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 40%, var(--card));
+  border-radius: 0.85rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.ember-add:hover {
+  background: var(--accent);
+  border-color: var(--primary);
+}
+.ember-add:only-child {
+  min-height: 15rem;
+  flex-direction: column;
+}
+.ember-add:only-child svg {
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  background: var(--card);
+  border-radius: 50%;
+  box-shadow: 0 2px 8px #1212120d;
+}
+@media (min-width: 1180px) {
+  .ember-notify {
+    grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
+  }
+}
+.ember-logs {
+  max-width: 112rem;
+}
+.ember-reader {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  min-width: 0;
+}
+.ember-tools {
+  padding: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.ember-tools input {
+  flex: 1 1 14rem;
+  min-width: min(100%, 10rem);
+  height: 2.25rem;
+}
+.ember-levels {
+  border-radius: 10px;
+  background: var(--muted);
+  padding: 3px;
+}
+.ember-levels button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--primary);
+  box-shadow: 0 1px 3px #0002;
+}
+.ember-counts {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ember-stream {
+  height: clamp(18rem, calc(100dvh - 21rem), 64rem);
+  scrollbar-gutter: stable;
+}
+.ember-empty {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: var(--font-sans, system-ui);
+  color: var(--muted-foreground);
+  text-align: center;
+}
+.ember-empty svg {
+  color: var(--primary);
+  margin-bottom: 0.5rem;
+}
+.ember-empty strong {
+  font-size: 1rem;
+  color: var(--foreground);
+  font-weight: 600;
+}
+.ember-pending {
+  margin: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+}
+.ember-pending::before {
+  content: "";
+  width: 1.125rem;
+  aspect-ratio: 1;
+  flex: none;
+  border: 2px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ember-pending::before {
+    animation: ember-turn 0.9s linear infinite;
+  }
+}
+@keyframes ember-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.studio-form p.text-destructive {
+  overflow-wrap: anywhere;
+  padding: 0.75rem 1rem;
+  border-inline-start: 3px solid currentColor;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  text-align: start;
+}
+[data-slot="empty-header"] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+[data-slot="empty-icon"][data-variant="icon"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-radius: 50%;
+}
+[data-slot="empty-title"] {
+  font-weight: 600;
+  line-height: 1.45;
+}
+[data-slot="empty-description"] {
+  max-width: 38ch;
+  text-wrap: pretty;
+}
+[data-slot="alert"] {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+[data-slot="alert"][data-variant="destructive"] {
+  border-inline-start: 3px solid var(--destructive);
+}
+@container (max-width: 24rem) {
+  [data-slot="alert"] > [data-slot="alert-action"] {
+    position: static;
+    grid-column: 1 / -1;
+    margin-block-start: 0.5rem;
+    justify-self: start;
+  }
+}
+@media (max-width: 640px) {
+  .ember-tools {
+    padding: 0.75rem;
+  }
+  .ember-tools input,
+  .ember-levels {
+    flex-basis: 100%;
+    max-width: 100%;
+  }
+  .ember-levels button {
+    flex: 1;
+  }
+  .ember-counts {
+    white-space: normal;
+  }
+  .ember-notify {
+    gap: 1.25rem;
+  }
+  .ember-add:only-child {
+    min-height: 8rem;
+  }
+}
+
+/* ── Arnoex 2.0: deep studio rail, calm paper surfaces, editorial hierarchy ── */
+/* Sidebar — obsidian workspace rail in both themes. */
+[data-sidebar="sidebar"] {
+  box-shadow: inset -1px 0 0 var(--sidebar-border);
+}
+[data-sidebar="sidebar"] .text-muted-foreground {
+  color: color-mix(in srgb, var(--sidebar-foreground) 58%, transparent);
+}
+[data-sidebar="sidebar"] [data-sidebar="header"] {
+  padding: 1rem 0.85rem 0.55rem;
+}
+[data-sidebar="header"] .arnoex-lockup {
+  height: 3.75rem;
+}
+[data-sidebar="header"] .arnoex-lockup img {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  box-shadow: 0 12px 26px -16px color-mix(in srgb, var(--primary) 85%, transparent);
+}
+[data-sidebar="sidebar"] [data-sidebar="content"] {
+  padding-inline: 0.55rem;
+}
+[data-sidebar="sidebar"] [data-sidebar="group-label"] {
+  padding-inline: 0.6rem;
+}
+[data-sidebar="sidebar"] [data-sidebar="footer"] {
+  border-top: 1px solid var(--sidebar-border);
+}
+[data-sidebar="sidebar"] [data-sidebar="menu-button"] {
+  border-radius: 0.7rem;
+  color: color-mix(in srgb, var(--sidebar-foreground) 86%, transparent);
+}
+[data-sidebar="sidebar"] [data-sidebar="menu-button"]:hover {
+  background: color-mix(in srgb, var(--sidebar-foreground) 8%, transparent);
+  color: var(--sidebar-foreground);
+}
+[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"] {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--primary) 24%, transparent),
+    color-mix(in srgb, var(--primary) 8%, transparent)
+  );
+  color: var(--sidebar-accent-foreground);
+  box-shadow:
+    inset 2px 0 0 var(--primary),
+    0 10px 24px -18px color-mix(in srgb, var(--primary) 85%, transparent);
+}
+[data-sidebar="sidebar"] [data-sidebar="menu-button"][data-active="true"] > svg:first-child {
+  color: var(--primary);
+  opacity: 1;
+}
+[data-sidebar="sidebar"] [data-sidebar="menu-button"] > svg:first-child {
+  opacity: 0.76;
+}
+[data-sidebar="sidebar"] [data-sidebar="menu-button"] [data-slot="badge"] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+  color: var(--sidebar-accent-foreground);
+}
+
+/* Top bar — quiet glass toolbar. */
+.arnoex-bar {
+  height: 3.75rem;
+  border-color: color-mix(in srgb, var(--border) 82%, transparent);
+  background: color-mix(in srgb, var(--background) 84%, transparent);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--foreground) 4%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  backdrop-filter: blur(20px) saturate(1.3);
+}
+.arnoex-search-trigger {
+  height: 2rem;
+  min-width: 10.5rem;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  padding-inline: 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius: 0.65rem;
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 28%, transparent);
+}
+.arnoex-search-trigger:hover {
+  border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
+  background: var(--card);
+  color: var(--foreground);
+}
+.arnoex-search-trigger kbd {
+  margin-inline-start: auto;
+  border-color: color-mix(in srgb, var(--border) 85%, transparent);
+  background: color-mix(in srgb, var(--muted) 76%, transparent);
+}
+.arnoex-version {
+  padding: 0.12rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 76%, transparent);
+}
+
+/* Working surface width and surface material. */
+.arnoex-workspace {
+  width: 100%;
+  min-width: 0;
+}
+:is(.arnoex-workspace, [data-slot="sidebar-inset"]) [data-slot="card"] {
+  border-color: var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+:is(.arnoex-workspace, [data-slot="sidebar-inset"]) [data-slot="card"] [data-slot="card"] {
+  box-shadow: none;
+}
+:is(.arnoex-workspace, [data-slot="sidebar-inset"]) [data-slot="dialog-content"],
+:is(.arnoex-workspace, [data-slot="sidebar-inset"]) [data-slot="alert-dialog-content"] {
+  border-radius: 1.1rem;
+}
+
+/* Dashboard — one connected metric rail instead of five floating cards. */
+.ember-dashboard {
+  gap: 1.75rem;
+}
+.ember-page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-top: 0.15rem;
+}
+.ember-page-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.ember-page-head h1 {
+  margin-top: 0.45rem;
+  font-size: clamp(2rem, 2.6vw, 2.6rem);
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+.ember-page-sub {
+  margin-top: 0.65rem;
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+}
+.ember-page-status {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.35rem;
+}
+.ember-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  height: 2.1rem;
+  padding: 0 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+  color: var(--foreground);
+  font-size: 0.75rem;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.ember-status-chip::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+}
+.ember-status-chip[data-live="true"] {
+  color: var(--primary);
+}
+.ember-status-chip[data-live="true"]::before {
+  background: var(--primary);
+  box-shadow: 0 0 0 0.22rem color-mix(in srgb, var(--primary) 16%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ember-status-chip[data-live="true"]::before {
+    animation: ember-breathe 2.4s ease-in-out infinite;
+  }
+}
+@keyframes ember-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+.ember-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 1.15rem;
+  background: var(--border);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+.ember-metrics > :last-child {
+  grid-column: span 2;
+}
+@media (min-width: 1024px) {
+  .ember-metrics {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .ember-metrics > :last-child {
+    grid-column: auto;
+  }
+}
+.ember-metrics > [data-slot="card"] {
+  min-height: 8.5rem;
+  padding: 1.35rem 1.4rem !important;
+  gap: 0.4rem !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--card) !important;
+  box-shadow: none !important;
+}
+.ember-kpi [data-slot="card-header"] {
+  gap: 0.65rem;
+  padding: 0;
+}
+.ember-kpi [data-slot="card-content"] {
+  padding: 0;
+  font-size: 0.75rem;
+  line-height: 1.55;
+}
+.ember-kpi [data-slot="card-header"] > div:first-child {
+  font-size: 0.75rem !important;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  color: var(--muted-foreground);
+}
+.ember-kpi [class~="text-2xl"] {
+  font-size: 2.35rem !important;
+  font-weight: 620;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  color: var(--foreground);
+}
+.ember-kpi [class~="text-xs"] {
+  font-size: 0.82rem !important;
+}
+.ember-panel {
+  border-radius: 1.15rem !important;
+  background: var(--card);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+.ember-panel-head > div:first-child {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.ember-panel-head [class~="text-xs"] {
+  font-size: 0.9rem !important;
+  font-weight: 600;
+}
+.ember-section-head {
+  margin-bottom: 1rem;
+}
+.ember-section-head > div:first-child {
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.ember-section-head > div:first-child svg {
+  color: var(--primary);
+  opacity: 0.86;
+}
+.ember-insight-grid {
+  gap: 1rem;
+}
+.ember-dashboard [class~="text-[9px]"] {
+  font-size: 0.6875rem;
+  line-height: 1.4;
+}
+.ember-dashboard [class~="text-[10px]"] {
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.ember-dashboard [class~="text-[11px]"] {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.ember-dashboard table {
+  font-size: 0.8125rem;
+}
+.ember-dashboard table th {
+  padding-top: 0.7rem !important;
+  padding-bottom: 0.7rem !important;
+  font-size: 0.6875rem !important;
+  letter-spacing: 0.08em;
+}
+.ember-dashboard table td {
+  padding-top: 0.85rem !important;
+  padding-bottom: 0.85rem !important;
+}
+@media (max-width: 640px) {
+  .ember-page-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .ember-page-status {
+    padding-bottom: 0;
+  }
+}
