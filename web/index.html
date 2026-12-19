@@ -1,0 +1,85 @@
+<!doctype html>
+<html
+  lang="zh-CN"
+  data-theme-mode="light"
+  data-theme-preset="default"
+  data-content-layout="full-width"
+  data-navbar-style="sticky"
+  data-sidebar-variant="floating"
+  data-sidebar-collapsible="icon"
+  data-font="geist"
+  data-ui-scale="auto"
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Arnoex — 自主渗透测试控制台</title>
+    <meta name="description" content="LLM 驱动的自主渗透测试系统控制台" />
+    <link rel="icon" type="image/svg+xml" href="/arnoex.svg" />
+    <link rel="apple-touch-icon" href="/logo.png" />
+    <script>
+      (function () {
+        const DEFAULTS = {
+          theme_mode: "light",
+          theme_preset: "default",
+          font: "geist",
+          ui_scale: "auto",
+          content_layout: "full-width",
+          navbar_style: "sticky",
+          sidebar_variant: "floating",
+          sidebar_collapsible: "icon",
+        };
+        const VALID = {
+          theme_mode: { light: true, dark: true, system: true },
+          theme_preset: { default: true, brutalist: true, "soft-pop": true, tangerine: true },
+          font: { geist: true, geistMono: true, system: true },
+          ui_scale: { auto: true, "90": true, "100": true, "110": true, "125": true },
+          content_layout: { centered: true, "full-width": true },
+          navbar_style: { sticky: true, scroll: true },
+          sidebar_variant: { inset: true, sidebar: true, floating: true },
+          sidebar_collapsible: { icon: true, offcanvas: true },
+        };
+        function readCookie(name) {
+          const match = document.cookie.split("; ").find((c) => c.startsWith(`${name}=`));
+          if (!match) return null;
+          try {
+            return decodeURIComponent(match.split("=")[1]);
+          } catch {
+            return null;
+          }
+        }
+        function readPref(key) {
+          const v = readCookie(key);
+          return v && VALID[key]?.[v] ? v : DEFAULTS[key];
+        }
+        try {
+          const root = document.documentElement;
+          const rawMode = readPref("theme_mode");
+          const mode = rawMode === "dark" || rawMode === "light" || rawMode === "system" ? rawMode : DEFAULTS.theme_mode;
+          const resolvedMode =
+            mode === "system" && window.matchMedia
+              ? window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light"
+              : mode;
+          root.classList.toggle("dark", resolvedMode === "dark");
+          root.setAttribute("data-theme-mode", mode);
+          root.setAttribute("data-theme-preset", readPref("theme_preset"));
+          root.setAttribute("data-font", readPref("font"));
+          root.setAttribute("data-ui-scale", readPref("ui_scale"));
+          root.setAttribute("data-content-layout", readPref("content_layout"));
+          root.setAttribute("data-navbar-style", readPref("navbar_style"));
+          root.setAttribute("data-sidebar-variant", readPref("sidebar_variant"));
+          root.setAttribute("data-sidebar-collapsible", readPref("sidebar_collapsible"));
+          root.style.colorScheme = resolvedMode === "dark" ? "dark" : "light";
+        } catch (e) {
+          console.warn("ThemeBootScript error:", e);
+        }
+      })();
+    </script>
+  </head>
+  <body class="min-h-screen antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
