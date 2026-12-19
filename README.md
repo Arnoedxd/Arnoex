@@ -1,14 +1,25 @@
 # Arnoex v0.1
 
-ARNOEX 是基于 ARTEX 开源项目进行本地二次开发、独立维护的衍生版本。本仓库是 ARNOEX 的源码包，不是 ARTEX 官方仓库，也不连接原版 ARTEX 的自动更新渠道。
+ARNOEX 是基于 ARTEX 的独立二开分支：技术源头为原始 ARTEX v0.3.15，直接代码基线为 `jaykwok/ARTEX` 自维护版。
+
+保留 ARTEX 的多 Agent 自主探索、双图、流量留痕、审批与报告能力；在此基础上主要改动如下：
+
+- 任务按主 Agent / Planner / Worker 分别绑定 LLM Profile；
+- 独立、只读的 AI 顾问，支持通用 / 防御性模板与任务内 `ask_advisor`；
+- 持久化工具调用日志与启动恢复核对，副作用未决时先阻断，人工对账后再续跑；
+- `/api/run-stats` 运行结果分类与耗时统计（进程内统计，重启后清零）；
+- 增强审计脱敏、环境变量清洗、任务目录与进程树隔离；
+- 独立 ARNOEX 品牌与前端交互调整，禁用上游自动更新。
+
+ARNOEX 采用独立品牌、版本线和维护策略，与原始 ARTEX 项目及其他维护分支不存在官方隶属、赞助或背书关系。
 
 ## 当前版本
 
 `v0.1`
 
-## 与 ARTEX 的对比
+## 项目介绍与版本继承
 
-ARNOEX v0.1 的直接代码基线是 `jaykwok/ARTEX` 自维护版，而不是 `Autumn-27/ARTEX` 的最原始版本。为避免把基线已有的改动误算成 ARNOEX 的新增，下表将原始版本、维护基线和 ARNOEX 分开列出；原始 ARTEX 仓库已下线，其信息依据 `jaykwok/ARTEX` README 中的维护记录。
+ARNOEX v0.1 以原始 ARTEX v0.3.15 为技术源头，以 `jaykwok/ARTEX` 自维护版本为直接代码基线。为避免把基线已有的改动误算成 ARNOEX 新增，下表将原始版本、维护基线和 ARNOEX 分开列出；原始 ARTEX 仓库已下线，其信息依据 `jaykwok/ARTEX` README 中的维护记录。
 
 | 项目 | 原始 ARTEX v0.3.15 | 维护基线 jaykwok/ARTEX | ARNOEX v0.1 |
 |---|---|---|---|
@@ -19,16 +30,31 @@ ARNOEX v0.1 的直接代码基线是 `jaykwok/ARTEX` 自维护版，而不是 `A
 | 自动更新 | 原版更新流程 | 更新源改为 jaykwok/ARTEX Release | 全部自动检查、下载和换装已禁用，需手动升级 |
 | 随包技能/MCP | 随仓库提供技能目录及工具配置 | 保留技能/MCP 能力 | 不内置 `skills/`、MCP 预设或工具配方；保留 MCP/技能接口，由使用者自行配置 |
 | 提示词文件 | `prompt-inject.md` 等旧文件 | 按基线实现管理 | 仅内置 `unrestricted-prompt.md`；采用 dsh-jailbreak 的 engine-v2 提示词，并实现 4 段拒绝重试与 Seed Prime |
+| 任务角色模型 | 任务模型配置链 | 沿用任务级模型配置与 Agent 绑定 | 支持主 Agent / Planner / Worker 分别覆盖独立 LLM Profile |
+| 独立 AI 顾问 | 未见独立顾问模块 | 未包含本包新增的顾问配置 | 新增只读顾问 `ask_advisor`，支持 `general` / `defensive` 模板与按模板绑定 LLM Profile |
+| 异常中断恢复 | 重启后重置中断任务状态 | 沿用基础恢复流程 | 新增持久化工具操作日志与启动恢复核对；涉及副作用的未决调用先阻断，人工对账后重新入队 |
+| 审计与脱敏 | 基础审计机制 | 已有运行日志与审计能力 | 增强常见凭据与敏感字段脱敏 |
+| 运行隔离 | 原有运行环境管理 | 已有任务工作目录与子进程管理 | 增强环境变量过滤、任务工作目录与进程树隔离 |
+| 运行统计 | 模型及 Token 用量统计 | 沿用模型用量统计 | 增加进程内运行结果分类与总耗时统计（`GET /api/run-stats`，进程重启后清零） |
+| 用户界面 | 原版界面 | ARTEX 界面 | 独立 ARNOEX 品牌与前端交互调整 |
 | 许可证 | AGPL-3.0 | AGPL-3.0 | AGPL-3.0，另附 Lucide、Feather、dsh-jailbreak 等第三方声明 |
 
 ### ARNOEX 相对维护基线的明确改动
 
 - 品牌与界面标识改为 ARNOEX，版本线从 `v0.1` 独立开始。
-- 新增独立顾问模型：支持 `general` / `defensive` 模板、任务内 `ask_advisor` 工具，以及按模板绑定不同 LLM Profile。
-- 任务支持为主 Agent、态势研判 planner、Worker 分别配置 LLM。
+- 新增独立顾问模型：只读的 `ask_advisor` 支持 `general` / `defensive` 模板，并可分别为模板绑定 LLM Profile。
+- 任务支持为主 Agent、态势研判 planner、Worker 分别配置 LLM Profile。
 - 新增 CYB 联动：支持手动填写地址、读取 CyberStrikeAI MCP 工具目录、同步与直接调用工具。
+- 新增异常中断恢复核对：持久化工具调用日志，启动时区分可自动重跑与需要人工对账的意图；涉及副作用的未决调用不会直接重放。
+- 新增 `/api/run-stats` 运行统计：按完成、阻断、耗尽、取消、中断、暂停等结果分类并累计运行耗时，数据为进程内统计，重启后清零。
 - 增强 Guard、审计脱敏、环境变量清洗、任务目录和进程隔离。
 - 保留 `artex.exe`、`artex.sqlite`、`github.com/jaykwok/artex`、`ARTEX_*` 环境变量和 `artex_token` cookie 等兼容标识；这些名称不代表本包是官方 ARTEX 发布。
+
+### 版本继承说明
+
+- `SQLite`、`React + Vite` 前端、移除资产拦截功能以及 `jaykwok/ARTEX` 既有的运行改进，属于直接维护基线的改动，并非 ARNOEX 原创。
+- 本包在此基础上新增分角色 LLM 配置、独立顾问、CYB 联动、异常中断恢复核对、运行统计、审计脱敏与隔离增强等改动。
+- 本对比依据当前版本源码和公开维护文档整理，尚未进行完整的性能、稳定性、漏洞检出率或模型效果对比测试，因此不宣称优于原版。
 
 ### 客观说明
 
