@@ -1,0 +1,642 @@
+// Package intercept implements the user-configurable tool-call interception layer.
+// Rules are loaded from the database, cached in memory, and evaluated in priority
+// order (highest first) on every PreToolUse event. Three actions are supported:
+//
+//   - allow: immediately permits the call, skipping lower-priority rules.
+//   - deny:  blocks the call and returns a message to the model.
+//   - ask:   blocks the call, creates an intercept_pending record, writes an
+//     activity to the active conversation, and pauses via Eino StatefulInterrupt
+//     until the user approves or denies via /api/intercept/pending/{id}/decide.
+package intercept
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"regexp"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/jaykwok/artex/db"
+)
+
+// ctxKey is the unexported context key type to avoid collisions.
+type ctxKey int
+
+// ConvIDKey stores the active conversation ID in a context.Context so the
+// interceptor can associate "ask" pending records with the right conversation.
+const ConvIDKey ctxKey = 0
+
+// WithConvID returns a child context carrying convID.
+func WithConvID(ctx context.Context, convID int64) context.Context {
+	return context.WithValue(ctx, ConvIDKey, convID)
+}
+
+// ConvIDFromContext extracts the conversation ID (0 if absent).
+func ConvIDFromContext(ctx context.Context) int64 {
+	v, _ := ctx.Value(ConvIDKey).(int64)
+	return v
+}
+
+// taskCtxKey is a separate unexported key type for task context values.
+type taskCtxKey int
+
+const (
+	taskInfoCtxKey taskCtxKey = 1
+	taskEmitCtxKey taskCtxKey = 2
+)
+
+type taskCtxInfo struct{ taskID, agentName string }
+
+// WithTaskContext injects task metadata and an emit function into ctx so that
+// HandleAsk can tag pending records and write intercept_request activities to
+// the task's exploration stream (making them appear inline in session transcripts).
+func WithTaskContext(ctx context.Context, taskID, agentName string, emit func(db.Activity)) context.Context {
+	ctx = context.WithValue(ctx, taskInfoCtxKey, taskCtxInfo{taskID, agentName})
+	if emit != nil {
+		ctx = context.WithValue(ctx, taskEmitCtxKey, emit)
+	}
+	return ctx
+}
+
+func taskInfoFromCtx(ctx context.Context) (taskID, agentName string) {
+	if v, ok := ctx.Value(taskInfoCtxKey).(taskCtxInfo); ok {
+		return v.taskID, v.agentName
+	}
+	return "", ""
+}
+
+func taskEmitFromCtx(ctx context.Context) func(db.Activity) {
+	f, _ := ctx.Value(taskEmitCtxKey).(func(db.Activity))
+	return f
+}
+
+// compiledRule is an InterceptRule with the regex pre-compiled (nil for string rules).
+type compiledRule struct {
+	db.InterceptRule
+	re *regexp.Regexp
+}
+
+// Reviewer runs the LLM fallback judge for one tool call and returns its verdict
+// as a Decision (Action ∈ allow|ask|deny; empty Action means the reply could not
+// be parsed). It is injected by the server layer so the intercept package stays
+// free of any llm dependency. profileID == 0 means "use the active/default profile".
+type Reviewer func(ctx context.Context, profileID int64, prompt string, input ReviewInput) (Decision, error)
+
+// Interceptor loads intercept rules from the database and evaluates them on
+// tool calls. It is safe for concurrent use.
+type Interceptor struct {
+	db           *db.DB
+	mu           sync.RWMutex
+	cached       []compiledRule  // sorted by priority DESC; nil means not loaded yet
+	enabledTools map[string]bool // nil means not loaded yet
+	reviewer     Reviewer        // nil = LLM fallback judge not wired
+}
+
+// SetReviewer installs the LLM fallback judge callback. Passing nil disables it.
+func (i *Interceptor) SetReviewer(r Reviewer) {
+	i.mu.Lock()
+	i.reviewer = r
+	i.mu.Unlock()
+}
+
+// defaultEnabledTools is the hard-coded set of tools that enter the intercept
+// rule system when no intercept_enabled_tools setting has been saved.
+var defaultEnabledTools = []string{
+	"recipe__*", "analyze_image",
+	"Bash", "WebFetch", "web_search",
+	"shell_open", "shell_send",
+	"Write", "Edit", "MultiEdit",
+}
+
+// Execution-scoped rules (scope=execution, normally built-in command/file
+// patterns) apply only to tools that execute commands, write files, or fetch
+// URLs. They must not inspect free-form descriptions in bookkeeping, monitor or
+// task tools (e.g. recording a finding about /delete). User rules default to
+// scope=all and are evaluated on every tool.
+var executionRuleTools = map[string]bool{
+	"analyze_image": true, "Bash": true, "WebFetch": true, "web_search": true,
+	"shell_open": true, "shell_send": true, "Write": true, "Edit": true, "MultiEdit": true,
+}
+
+// New creates an Interceptor backed by d. The rule cache is lazy-loaded on
+// first use.
+func New(d *db.DB) *Interceptor {
+	return &Interceptor{db: d}
+}
+
+// Invalidate clears the in-memory rule cache and the enabled-tools cache.
+// The next call to Match or IsToolEnabled will reload from the database.
+// Call this after any CRUD operation on rules or tool config.
+func (i *Interceptor) Invalidate() {
+	i.mu.Lock()
+	i.cached = nil
+	i.enabledTools = nil
+	i.mu.Unlock()
+}
+
+func (i *Interceptor) loadLocked() error {
+	rules, err := i.db.ListInterceptRules()
+	if err != nil {
+		return err
+	}
+	var out []compiledRule
+	for _, r := range rules {
+		if !r.Enabled {
+			continue
+		}
+		cr := compiledRule{InterceptRule: r}
+		if r.MatchType == "regex" {
+			re, err := regexp.Compile(r.Pattern)
+			if err != nil {
+				continue // skip rules with bad regex rather than crashing
+			}
+			cr.re = re
+		}
+		out = append(out, cr)
+	}
+	i.cached = out
+
+	// Load enabled-tools set from settings, falling back to hard-coded defaults.
+	val, ok, _ := i.db.GetSetting("intercept_enabled_tools")
+	if !ok {
+		m := make(map[string]bool, len(defaultEnabledTools))
+		for _, n := range defaultEnabledTools {
+			m[n] = true
+		}
+		i.enabledTools = m
+	} else {
+		var names []string
+		if json.Unmarshal([]byte(val), &names) != nil {
+			i.enabledTools = map[string]bool{}
+		} else {
+			m := make(map[string]bool, len(names))
+			for _, n := range names {
+				m[n] = true
+			}
+			i.enabledTools = m
+		}
+	}
+	return nil
+}
+
+func (i *Interceptor) rules() ([]compiledRule, error) {
+	i.mu.RLock()
+	if i.cached != nil {
+		out := i.cached
+		i.mu.RUnlock()
+		return out, nil
+	}
+	i.mu.RUnlock()
+
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	if i.cached != nil {
+		return i.cached, nil
+	}
+	if err := i.loadLocked(); err != nil {
+		return nil, err
+	}
+	return i.cached, nil
+}
+
+// IsToolEnabled returns true if the named tool is in the intercept-enabled set.
+// It scopes the optional LLM fallback judge only; deterministic rules (Match)
+// are evaluated against every tool by Guard regardless of this setting.
+func (i *Interceptor) IsToolEnabled(name string) bool {
+	i.mu.RLock()
+	if i.enabledTools != nil {
+		v := i.enabledTools[name] || (strings.HasPrefix(name, "recipe__") && i.enabledTools["recipe__*"])
+		i.mu.RUnlock()
+		return v
+	}
+	i.mu.RUnlock()
+
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	if i.enabledTools == nil {
+		_ = i.loadLocked()
+	}
+	return i.enabledTools[name] || (strings.HasPrefix(name, "recipe__") && i.enabledTools["recipe__*"])
+}
+
+// GetEnabledTools returns the ordered list of tool names that are currently
+// configured to enter the intercept rule system. When the setting has never been
+// saved the hard-coded default list is returned.
+func (i *Interceptor) GetEnabledTools() ([]string, error) {
+	val, ok, err := i.db.GetSetting("intercept_enabled_tools")
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		out := make([]string, len(defaultEnabledTools))
+		copy(out, defaultEnabledTools)
+		return out, nil
+	}
+	var names []string
+	if err := json.Unmarshal([]byte(val), &names); err != nil {
+		return []string{}, nil
+	}
+	return names, nil
+}
+
+// SetEnabledTools persists the list of tool names that should enter the intercept
+// rule system, then invalidates the cache so the next call picks up the new list.
+func (i *Interceptor) SetEnabledTools(tools []string) error {
+	b, err := json.Marshal(tools)
+	if err != nil {
+		return err
+	}
+	if err := i.db.SetSetting("intercept_enabled_tools", string(b)); err != nil {
+		return err
+	}
+	i.Invalidate()
+	return nil
+}
+
+// Decision is the outcome of a successful rule match.
+type Decision struct {
+	EditedArguments  json.RawMessage
+	RuleCode         string
+	ModelInput       json.RawMessage
+	ModelInputDigest string
+	ModelFallback    bool
+	RuleName         string
+	ConfigDigest     string
+	ProfileID        int64
+	Action           string // "allow" | "deny" | "ask"
+	Message          string
+	RuleID           int64
+	TimeoutEnabled   bool
+	TimeoutSeconds   int
+	TimeoutAction    string // "deny" | "allow"
+}
+
+// --- LLM fallback judge ---
+
+// Judge settings keys (stored in the settings KV table). See docs §3.
+const (
+	settingJudgeEnabled          = "llm_judge_enabled"
+	settingJudgeProfileID        = "llm_judge_profile_id"
+	settingJudgePrompt           = "llm_judge_prompt"
+	settingJudgeTimeoutSecs      = "llm_judge_timeout_seconds"
+	settingJudgeFailAction       = "llm_judge_fail_action"
+	settingJudgeAskTimeoutSecs   = "llm_judge_ask_timeout_seconds"
+	settingJudgeAskTimeoutAction = "llm_judge_ask_timeout_action"
+)
+
+// Judge default values.
+const (
+	defaultJudgeTimeoutSecs      = 15
+	defaultJudgeFailAction       = "allow"
+	defaultJudgeAskTimeoutSecs   = 300
+	defaultJudgeAskTimeoutAction = "deny"
+)
+
+// JudgeConfig is the resolved LLM-fallback-judge configuration. Prompt is always
+// non-empty (falls back to DefaultJudgePrompt).
+type JudgeConfig struct {
+	ReviewEdit        bool   `json:"review_edit"`
+	Enabled           bool   `json:"enabled"`
+	ProfileID         int64  `json:"profile_id"` // 0 = follow active/default
+	Prompt            string `json:"prompt"`
+	TimeoutSeconds    int    `json:"timeout_seconds"`
+	FailAction        string `json:"fail_action"` // allow|ask|deny
+	AskTimeoutSeconds int    `json:"ask_timeout_seconds"`
+	AskTimeoutAction  string `json:"ask_timeout_action"` // allow|deny
+}
+
+// judgeConfig reads the judge configuration from settings, applying defaults for
+// missing/invalid keys. Read fresh on each fallback judgement — the LLM call that
+// follows dwarfs a few KV reads, and freshness avoids a cache-invalidation path.
+func (i *Interceptor) judgeConfig() JudgeConfig {
+	c := JudgeConfig{
+		ReviewEdit:        i.db.GetBool("llm_judge_review_edit", false),
+		Enabled:           i.db.GetBool(settingJudgeEnabled, false),
+		ProfileID:         int64(i.getSettingInt(settingJudgeProfileID, 0)),
+		TimeoutSeconds:    i.getSettingInt(settingJudgeTimeoutSecs, defaultJudgeTimeoutSecs),
+		FailAction:        i.getSettingChoice(settingJudgeFailAction, defaultJudgeFailAction, "allow", "ask", "deny"),
+		AskTimeoutSeconds: i.getSettingInt(settingJudgeAskTimeoutSecs, defaultJudgeAskTimeoutSecs),
+		AskTimeoutAction:  i.getSettingChoice(settingJudgeAskTimeoutAction, defaultJudgeAskTimeoutAction, "allow", "deny"),
+	}
+	// Prompt: stored value if non-empty, else the built-in template.
+	if v, ok, _ := i.db.GetSetting(settingJudgePrompt); ok && strings.TrimSpace(v) != "" {
+		c.Prompt = v
+	} else {
+		c.Prompt = DefaultJudgePrompt
+	}
+	if c.TimeoutSeconds <= 0 {
+		c.TimeoutSeconds = defaultJudgeTimeoutSecs
+	}
+	if c.AskTimeoutSeconds <= 0 {
+		c.AskTimeoutSeconds = defaultJudgeAskTimeoutSecs
+	}
+	return c
+}
+
+func (i *Interceptor) getSettingInt(key string, def int) int {
+	v, ok, err := i.db.GetSetting(key)
+	if err != nil || !ok {
+		return def
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(v))
+	if err != nil {
+		return def
+	}
+	return n
+}
+
+func (i *Interceptor) getSettingChoice(key, def string, allowed ...string) string {
+	v, ok, err := i.db.GetSetting(key)
+	if err != nil || !ok {
+		return def
+	}
+	v = strings.TrimSpace(v)
+	for _, a := range allowed {
+		if v == a {
+			return v
+		}
+	}
+	return def
+}
+
+// GetJudgeConfig returns the resolved judge configuration for the API/UI. Prompt
+// is the effective prompt (built-in template when unset), so the UI can prefill.
+func (i *Interceptor) GetJudgeConfig() JudgeConfig { return i.judgeConfig() }
+
+// SetJudgeConfig persists the judge configuration. An empty Prompt clears the
+// override (the built-in template is used again).
+func (i *Interceptor) SetJudgeConfig(c JudgeConfig) error {
+	if err := i.db.SetBool("llm_judge_review_edit", c.ReviewEdit); err != nil {
+		return err
+	}
+	if err := i.db.SetBool(settingJudgeEnabled, c.Enabled); err != nil {
+		return err
+	}
+	if err := i.db.SetSetting(settingJudgeProfileID, strconv.FormatInt(c.ProfileID, 10)); err != nil {
+		return err
+	}
+	// Store the prompt only when it differs from the built-in template, so version
+	// updates to DefaultJudgePrompt flow through for users who never customized it.
+	promptToStore := ""
+	if strings.TrimSpace(c.Prompt) != "" && strings.TrimSpace(c.Prompt) != strings.TrimSpace(DefaultJudgePrompt) {
+		promptToStore = c.Prompt
+	}
+	if err := i.db.SetSetting(settingJudgePrompt, promptToStore); err != nil {
+		return err
+	}
+	if err := i.db.SetSetting(settingJudgeTimeoutSecs, strconv.Itoa(c.TimeoutSeconds)); err != nil {
+		return err
+	}
+	if err := i.db.SetSetting(settingJudgeFailAction, c.FailAction); err != nil {
+		return err
+	}
+	if err := i.db.SetSetting(settingJudgeAskTimeoutSecs, strconv.Itoa(c.AskTimeoutSeconds)); err != nil {
+		return err
+	}
+	if err := i.db.SetSetting(settingJudgeAskTimeoutAction, c.AskTimeoutAction); err != nil {
+		return err
+	}
+	return nil
+}
+
+// Judge runs the LLM fallback judge for a tool call that matched no rule. It
+// returns (Decision, true) when the judge produced a terminal verdict, or
+// (Decision{}, false) when the fallback is disabled or not wired (caller then
+// keeps the current behavior: allow). On model error or an unparseable reply it
+// falls back to the configured FailAction. Ask verdicts carry the human-approval
+// timeout so the existing HandleAsk consumes them unchanged.
+func (i *Interceptor) Judge(ctx context.Context, tool string, arguments json.RawMessage) (Decision, bool) {
+	cfg := i.judgeConfig()
+	i.mu.RLock()
+	rv := i.reviewer
+	i.mu.RUnlock()
+	if !cfg.Enabled || rv == nil {
+		return Decision{}, false
+	}
+
+	cctx := ctx
+	if cfg.TimeoutSeconds > 0 {
+		var cancel context.CancelFunc
+		cctx, cancel = context.WithTimeout(ctx, time.Duration(cfg.TimeoutSeconds)*time.Second)
+		defer cancel()
+	}
+
+	input, contextErr := BuildReviewInput(cctx, tool, arguments)
+	cfg.Prompt = EffectiveJudgePrompt(cfg.Prompt)
+	if cfg.ReviewEdit {
+		cfg.Prompt += "\n\n" + ReviewEditContract
+	}
+	var out Decision
+	var err error
+	var modelInput []byte
+	if contextErr != nil {
+		// Invalid current arguments cannot be reviewed faithfully, regardless of
+		// the configured model-failure strategy. A human must resolve the input.
+		out = Decision{Action: "ask", ModelFallback: true, Message: "审查上下文不完整，需要人工确认：" + contextErr.Error()}
+	} else {
+		modelInput, _ = json.Marshal(input)
+		out, err = rv(cctx, cfg.ProfileID, cfg.Prompt, input)
+	}
+	if err != nil {
+		out = Decision{ProfileID: out.ProfileID, ModelFallback: true, Action: cfg.FailAction, Message: "模型审批失败,按失败策略处理: " + err.Error()}
+	}
+	switch out.Action {
+	case "allow", "ask", "deny":
+		// valid verdict
+	default:
+		out = Decision{ProfileID: out.ProfileID, ModelFallback: true, Action: cfg.FailAction, Message: "模型输出无法解析,按失败策略处理"}
+	}
+	// A model verdict never carries a rule; keep RuleID 0 (→ NULL) for history.
+	if len(out.EditedArguments) > 0 && !cfg.ReviewEdit {
+		out.Action = "ask"
+		out.Message = "自动改参未启用，建议参数需人工审批。" + out.Message
+	}
+	out.RuleID = 0
+	if len(modelInput) > 0 {
+		out.ModelInput = modelInput
+		out.ModelInputDigest = digestInput(modelInput)
+	}
+	if out.ProfileID != 0 {
+		cfg.ProfileID = out.ProfileID
+	}
+	out.ProfileID = cfg.ProfileID
+	configJSON, _ := json.Marshal(cfg)
+	out.ConfigDigest = digestInput(configJSON)
+	if out.Message == "" {
+		out.Message = "[模型] " + judgeActionLabel(out.Action)
+	} else if !strings.HasPrefix(out.Message, "[模型]") {
+		out.Message = "[模型] " + out.Message
+	}
+	if out.Action == "ask" {
+		out.TimeoutEnabled = true
+		out.TimeoutSeconds = cfg.AskTimeoutSeconds
+		out.TimeoutAction = cfg.AskTimeoutAction
+	}
+	return out, true
+}
+
+func judgeActionLabel(action string) string {
+	switch action {
+	case "allow":
+		return "放行"
+	case "deny":
+		return "拦截"
+	case "ask":
+		return "转人工审批"
+	default:
+		return action
+	}
+}
+
+// Match evaluates the rule list (priority DESC) against a tool call.
+// Returns (Decision, true) for the first matching enabled rule, or
+// (Decision{}, false) if no rule matches.
+func (i *Interceptor) Match(toolName string, input []byte) (Decision, bool) {
+	dec, matched, _ := i.MatchStrict(toolName, input)
+	return dec, matched
+}
+
+// MatchStrict is Match plus the rule-store error. Authorization callers must
+// use this form and fail closed when the rule store cannot be read.
+func (i *Interceptor) MatchStrict(toolName string, input []byte) (Decision, bool, error) {
+	rules, err := i.rules()
+	if err != nil {
+		return Decision{}, false, err
+	}
+	if len(rules) == 0 {
+		return Decision{}, false, nil
+	}
+	for _, r := range rules {
+		if ruleMatches(r, toolName, input) {
+			msg := r.Message
+			if msg == "" {
+				msg = defaultMessage(r.Action, r.Name)
+			}
+			configJSON, _ := json.Marshal(r.InterceptRule)
+			return Decision{
+				RuleName: r.Name, ConfigDigest: digestInput(configJSON),
+				Action:         r.Action,
+				Message:        msg,
+				RuleID:         r.ID,
+				TimeoutEnabled: r.TimeoutEnabled,
+				TimeoutSeconds: r.TimeoutSeconds,
+				TimeoutAction:  r.TimeoutAction,
+			}, true, nil
+		}
+	}
+	return Decision{}, false, nil
+}
+
+func ruleMatches(r compiledRule, toolName string, input []byte) bool {
+	if r.Scope == "execution" && !executionRuleTools[toolName] && !strings.HasPrefix(toolName, "recipe__") {
+		return false
+	}
+	var subject string
+	switch r.MatchTarget {
+	case "tool_name":
+		subject = toolName
+	case "tool_input":
+		subject = string(input)
+	default:
+		return false
+	}
+	if r.MatchType == "regex" {
+		return r.re != nil && r.re.MatchString(subject)
+	}
+	return strings.Contains(subject, r.Pattern)
+}
+
+func defaultMessage(action, name string) string {
+	switch action {
+	case "deny":
+		return "拦截规则 [" + name + "] 禁止执行此工具"
+	case "ask":
+		return "拦截规则 [" + name + "] 要求用户审批，请等待"
+	default:
+		return ""
+	}
+}
+
+// Log records an allow/deny rule or model decision into intercept_pending as an ALREADY-decided
+// row (status = "allowed" | "denied"), for observability. Unlike HandleAsk it does NOT
+// block and needs no user action — it makes explicit review decisions visible on the history
+// page (GET /api/intercept/history) and the task's intercept list. Best-effort: a DB
+// error is swallowed so logging never changes the tool call's outcome. The pending list
+// (status='pending') is unaffected, so it still shows only asks awaiting a decision.
+func (i *Interceptor) Log(ctx context.Context, convID int64, dec Decision, toolName string, input []byte, status string) {
+	taskID, agentName := taskInfoFromCtx(ctx)
+	audit := auditFor(ctx, dec, input, status)
+	id, err := i.db.CreateDecidedIntercept(dec.RuleID, convID, taskID, agentName, toolName, input, status, dec.Message, audit)
+	if err == nil {
+		i.bindResult(ctx, id, audit)
+	}
+}
+
+// CreatePending persists an intercept_pending row, binds the audit trace, and
+// emits the inline intercept_request activity card without blocking the caller.
+// Used by Eino's native StatefulInterrupt approval path so worker goroutines
+// are released while awaiting human decisions (and survive process restarts).
+func (i *Interceptor) CreatePending(ctx context.Context, convID int64, dec Decision, toolName string, input []byte) (int64, error) {
+	ruleID := dec.RuleID
+	taskID, agentName := taskInfoFromCtx(ctx)
+	taskEmit := taskEmitFromCtx(ctx)
+
+	audit := auditFor(ctx, dec, input, "pending")
+	pendingID, err := i.db.CreateInterceptPending(ruleID, convID, taskID, agentName, toolName, input, dec.Message, audit)
+	if err != nil {
+		return 0, err
+	}
+	i.bindResult(ctx, pendingID, audit)
+
+	detail, _ := json.Marshal(map[string]any{
+		"pending_id": pendingID,
+		"tool":       toolName,
+		"input":      json.RawMessage(input),
+	})
+	meta, _ := json.Marshal(map[string]any{
+		"intercept_id": pendingID,
+		"tool":         toolName,
+	})
+	activity := db.Activity{
+		Kind:     "intercept_request",
+		Tool:     toolName,
+		Summary:  fmt.Sprintf("工具 %s 请求审批 (#%d)", toolName, pendingID),
+		Detail:   string(detail),
+		Metadata: meta,
+	}
+	if taskEmit != nil {
+		taskEmit(activity)
+	} else if convID != 0 {
+		if _, err := i.db.AppendConvActivity(convID, activity); err != nil {
+			log.Printf("[intercept] append conv %d approval activity failed: %v", convID, err)
+		}
+	}
+	return pendingID, nil
+}
+
+var ErrAlreadyDecided = errors.New("审批已处理或不存在，请刷新记录")
+
+// Decide resolves a pending request. Called by the HTTP decide endpoint.
+func (i *Interceptor) Decide(pendingID int64, allowed bool) error {
+	status := "denied"
+	if allowed {
+		status = "allowed"
+	}
+	action, reason := "deny", "人工拒绝执行"
+	if allowed {
+		action, reason = "allow", "人工允许执行"
+	}
+	resolved, err := i.db.ResolveIntercept(pendingID, status, action, reason)
+	if err != nil {
+		return err
+	}
+	if !resolved {
+		return ErrAlreadyDecided
+	}
+	return nil
+}
