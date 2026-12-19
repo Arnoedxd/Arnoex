@@ -6,6 +6,37 @@ ARNOEX 是基于 ARTEX 开源项目进行本地二次开发、独立维护的衍
 
 `v0.1`
 
+## 与 ARTEX 的对比
+
+ARNOEX v0.1 的直接代码基线是 `jaykwok/ARTEX` 自维护版，而不是 `Autumn-27/ARTEX` 的最原始版本。为避免把基线已有的改动误算成 ARNOEX 的新增，下表将原始版本、维护基线和 ARNOEX 分开列出；原始 ARTEX 仓库已下线，其信息依据 `jaykwok/ARTEX` README 中的维护记录。
+
+| 项目 | 原始 ARTEX v0.3.15 | 维护基线 jaykwok/ARTEX | ARNOEX v0.1 |
+|---|---|---|---|
+| 项目定位 | 自主渗透测试系统 | ARTEX 的独立维护分支 | 基于基线的衍生版本，独立品牌与版本号 |
+| 数据库 | PostgreSQL | 内嵌 SQLite，首次启动自动建库 | 沿用 SQLite，无需外部数据库服务 |
+| 前端 | Next.js | React + Vite + TypeScript | 沿用 React + Vite，构建后嵌入 Go 单二进制 |
+| 资产拦截 | 全局 `.gov` / `.gov.cn` / `.edu` / `.edu.cn` 黑名单及任务级拦截规则 | 已移除上述资产拦截功能 | 沿用基线，不包含全局政府/教育域名黑名单 |
+| 自动更新 | 原版更新流程 | 更新源改为 jaykwok/ARTEX Release | 全部自动检查、下载和换装已禁用，需手动升级 |
+| 随包技能/MCP | 随仓库提供技能目录及工具配置 | 保留技能/MCP 能力 | 不内置 `skills/`、MCP 预设或工具配方；保留 MCP/技能接口，由使用者自行配置 |
+| 提示词文件 | `prompt-inject.md` 等旧文件 | 按基线实现管理 | 仅内置 `unrestricted-prompt.md`；采用 dsh-jailbreak 的 engine-v2 提示词，并实现 4 段拒绝重试与 Seed Prime |
+| 许可证 | AGPL-3.0 | AGPL-3.0 | AGPL-3.0，另附 Lucide、Feather、dsh-jailbreak 等第三方声明 |
+
+### ARNOEX 相对维护基线的明确改动
+
+- 品牌与界面标识改为 ARNOEX，版本线从 `v0.1` 独立开始。
+- 新增独立顾问模型：支持 `general` / `defensive` 模板、任务内 `ask_advisor` 工具，以及按模板绑定不同 LLM Profile。
+- 任务支持为主 Agent、态势研判 planner、Worker 分别配置 LLM。
+- 新增 CYB 联动：支持手动填写地址、读取 CyberStrikeAI MCP 工具目录、同步与直接调用工具。
+- 增强 Guard、审计脱敏、环境变量清洗、任务目录和进程隔离。
+- 保留 `artex.exe`、`artex.sqlite`、`github.com/jaykwok/artex`、`ARTEX_*` 环境变量和 `artex_token` cookie 等兼容标识；这些名称不代表本包是官方 ARTEX 发布。
+
+### 客观说明
+
+- ARNOEX 不是从零重写的扫描器或 Agent 引擎；任务、探索图、资产、流量、报告、MCP 和大部分底层实现继承自 ARTEX/维护基线。
+- 上表是代码与配置层面的实现差异，不代表已经完成安全性、漏洞检出率或性能方面的 A/B 对比，因此不作“强于原版”的结论。
+- 原始项目信息来自其维护基线文档；上游仓库已删除，无法对原始产品做完整复核。
+- ARNOEX 与上游 ARTEX 不是官方关联项目，也不提供从 ARTEX 旧数据库升级的迁移承诺。
+
 ## 技术栈
 
 - 后端：Go
