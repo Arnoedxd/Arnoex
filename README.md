@@ -21,6 +21,8 @@ Go 后端（CloudWeGo Eino ADK）· React / Vite SPA · 内嵌 SQLite · 可验�
 
 ARNOEX 是基于 ARTEX 的自维护衍生版本：planner 拆解目标并派发意图，worker 使用真实工具执行，发现、资产与 HTTP 流量在同一条可回溯链路中关联；常规任务与无限制任务通过模式、提示词、Guard、工具注册表和最终工具解析多层隔离。
 
+> 提示词与归属说明：`unrestricted-prompt.md` 引用 [dsh-jailbreak](https://github.com/xqpsec/dsh-jailbreak) v2.1.1 的 `prompts/engine-v2.md` 正文；ARNOEX 不是 dsh-jailbreak 的官方发行版，也不包含其 gate 代码。上游 NOTICE/LICENSE 与 SCOPE 原样保存在 `THIRD_PARTY_NOTICES/dsh-jailbreak/`。
+
 ## 项目来源与三方归属
 
 | 项目 | 原始项目 | 上游维护基线 | 当前 ARNOEX 仓库 |

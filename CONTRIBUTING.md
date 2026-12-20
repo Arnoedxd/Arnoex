@@ -69,4 +69,4 @@ Do not add fixed default passwords, API keys or encryption keys to production co
 
 ## Code of Conduct
 
-By participating, you agree to follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Report conduct concerns privately to the maintainer rather than posting personal information in public threads.
+By participating, you agree to follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Report conduct concerns through GitHub's abuse reporting channel: https://github.com/contact/report-abuse. Do not post personal information or another person's private details in public threads.
