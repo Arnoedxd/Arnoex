@@ -5,11 +5,13 @@
 ## [1.2.0] - 2026-12-20
 
 ### 品牌统一为 ARNOEX 与 CYB Bearer 兼容修复
+- 重写 README 的项目介绍、v1.2.0 更新亮点、相关 ARTEX 生态项目与来源说明；新增 `THIRD_PARTY_NOTICES/ARTEX-ecosystem.md`，明确直接移植、参考重写与本地新增实现的边界。
+- 清理公开发布内容中的内部部署记录（主机 PID、备份文件名、构建路径与逐次发布哈希），并修复 Release 工作流：补全 `## [1.2.0]` 版本段、为 shell 脚本设置可执行位、更新前端 lint 基线。
 - 重新启用内置自动更新：`selfupdate.Repo` 固定为 `Arnoedxd/Arnoex`，恢复 `/api/update/check|apply|rollback|stream`、启动时的 `selfupdate.Bootstrap()` 换装/回滚流程、顶栏更新提示与系统设置「版本与更新」卡片；只接受 `https://github.com/Arnoedxd/Arnoex` 的 GitHub Release，仍校验 HTTPS、GitHub 域名白名单、SHA256SUMS 与启动冒烟。
 - 展示品牌统一为 ARNOEX：入口改为 `cmd/arnoex`，启动脚本/插件/默认数据库/环境变量/前端标题/文档统一为 ARNOEX / arnoex / Arnoex；历史备份文件同步改名。Go module 导入路径为 `github.com/Arnoedxd/Arnoex`，所有 Go 自引用 import 与 `go.mod` 一致。上游 ARTEX 项目、维护基线 `jaykwok/ARTEX`、历史链接和第三方署名（如 `reArtex`、`BaaRai/ARTEX`）保留原归属，不参与品牌替换。
 - 修复 finding 身份迁移在校验品牌归一后误删 `finding_seq:ARNOEX` 的问题：改为基于 `-F-` 后缀的通用前缀重写，并仅清理未知的 `finding_seq:*` 键。
 - 修复 CYB 鉴权覆盖：`loadCybConfig` 不再把已保存的 `auth_type=bearer` 强制改成 `api_key` + `X-MCP-Token`；显式 api_key token 亦不会被 `mcp_servers.env` 覆盖；未显式设置时支持从 `mcp_servers.env.Authorization: Bearer ...` 引导。新增 `docs/cyb-auth.md` 与对应单元测试。
-- 宿主生产从旧 v1.1.42 升级为 v1.2.0（`arnoex.exe`，schema v18）；活动数据库改名为 `data/arnoex.sqlite` 并保留改名备份；任务总数、findings 来源计数和 finding 序号保持一致（16 条任务记录中 1 条已软删除，其余 15 条未删除任务各有 1 条快照、共 15 条）；`purge` 统计在 Windows 零耗时场景下记录 1ns 下限，测试通过。
+- 完成旧版 v1.1.42 到 v1.2.0 的升级验证：`arnoex.exe`、schema v18、`data/arnoex.sqlite` 命名与 SQLite 数据目录初始化通过；任务、findings 来源计数与 finding 序号一致性检查通过；`purge` 在 Windows 零耗时场景下记录 1ns 下限，测试通过。
 - 移除 WebShell 生成器的固定默认凭据：删除 `webshell.DefaultKey`、后端空 key 回退、前端自动填充，并取消 `Password` 为空时回退固定密码/参数；生成 `xor` / `behinder` 负载必须由调用方显式提供密钥（可由连接密码的 md5 前 16 位得到），所有预设均必须显式提供密码/参数名。前端包版本同步为 `1.2.0`。
 
 ### 模式隔离、外部攻击面增强与可溯源审计台账（P0）
@@ -110,7 +112,7 @@
 - `webshell/php_runtime_test.go`：新增真实 PHP 8.4 服务器集成测试（6 个 PHP 预设 + AntSword base64 自解码包装请求 + KeyFromPassword）；一次性验证 ARNOEX Client 对官方 `Behinder/shell.php` Ping + Exec("id") 成功（`uid=1000(kali)`）。
 - `web/src/app/(main)/function/unrestricted/page.tsx`：生成弹窗增加 Behinder 密钥提示与「php-xor 不兼容原版 Godzilla」提示。
 - 文档：新增 `docs/webshell兼容性.md`（原理、矩阵、测试、仍未实现项）。
-- 部署 v1.1.6：旧 v1.1.5 备份 `arnoex.exe.bak-v1.1.6-precompat-20261217-171836`，新 PID 37552，日志 `arnoex-v1.1.6-webshell-compat-20261217-171836.*`，SHA-256 `8938ad91a319af71fdbca76206f16b5cf4379bc85be627f445c6f57f79b0d794`（55,292,416 字节）；入口 `/assets/index-D_L2GP1G.js`。
+- 验证：WebShell 生成、协议与真实 PHP 集成测试通过。
 
 ### v1.1.5 Durable task recovery（工具调用持久化 journal + 恢复对账）
 - 新表 `task_tool_journal`（schema v6）：记录每次 worker 工具调用（task_id/intent_id/run_id/call_id/tool_name/args_hash/args_preview/output_preview/side_effect/status/is_error/worker/started_at/finished_at/recovered_at）；状态 started→completed/failed/interrupted，恢复可转 unknown/abandoned/reconciled。
@@ -119,7 +121,7 @@
 - 启动恢复：`server.recoverInterruptedTask` 替换裸 `ResetRunningIntents`；审批挂起保留；最新 run 有副作用调用（started/completed/failed）→ started 行 unknown、意图 blocked(reason=recovery_needs_reconcile)、写 recovery 活动、不自动重跑；只读/无 journal → 自动回 open 重领，未完成只读行 abandoned。
 - 对账 API：`GET /api/recovery/summary`、`POST /api/recovery/intents/{id}/reconcile` → 标行 reconciled、ReopenIntent（blocked→open）并唤醒 planner/worker，写 recovery 活动。
 - 测试：`db/tool_journal_test.go`、`internal/einoruntime/middleware/journal_test.go`、`server/recovery_test.go`；Kali `go test ./... -count=1` 全通过；临时库 mock LLM 运行时端到端验证：实际 worker `list_assets` 调用落 journal；模拟崩溃注入 Bash started 行后重启 → blocked_intents=1/unresolved=1 → reconcile 200 reopened=true → 行 reconciled、意图 open、user_version=6（9/9 PASS）。
-- 部署 v1.1.5：旧 v1.1.4 备份 `arnoex.exe.bak-v1.1.5-prerecovery-20261217-165932`，新 PID 6644，日志 `arnoex-v1.1.5-recovery-20261217-170001.*`，SHA-256 `4b2672e4ecb6df2ec889e9b0ebcac479786229c60ef642afb211f51fa889da00`，DB `user_version=6`、journal 表存在；无任务预算/配额变化。详情见 `docs/无限制工作台.md` 第 9–10 节。
+- 验证：工具调用 journal、任务恢复对账与测试通过；详情见 `docs/无限制工作台.md` 与相关源码。
 - 边界：工具调用级 journal + 恢复门禁 + 人工对账，不实现 token 级回放；已发生副作用而结果未知的意图不自动重放；Planner/MainAgent/ChatAgent 调用不逐次入 journal。
 
 ### v1.1.4 无限制可靠性、可观测性、配置快照与产物加密（不设任务预算/限额）
@@ -129,7 +131,7 @@
 - 产物加密与完整性：schema v5；`webshells.payload_encoding`（新记录 `aead-v1`，兼容旧 `flate-b64`）、`payload_sha256`；新生成用 AES-256-GCM（随机 nonce，base64 存 DB）并把 32 字节 key 存到 `<data>/keys/webshell.key`（0600）；下载/上传内存解码，校验 AEAD tag 与 SHA-256；篡改密文/改校验和失败。
 - 测试增强：`purge` 不可变输入（含 UserInputMultiContent）、计数与快照重建；`server` 随机字节 chunk 边界（含跨 UTF-8 rune）sniff/replay、逐字节切分拒绝检测、读取消传播、错误透传、快照 pin/重启/新任务取新 rev、AEAD 篡改与 legacy 兼容；`db` 快照首写锁定。
 - UI：统计卡可点击筛选（任务进行中/Shell 已连接；预设卡打开生成），任务行耗时，记录行显示 `payload_encoding`/`payload_sha256` 前缀，破甲卡片展示 revision/统计/累计耗时。
-- 验证：`go test ./... -count=1` 全通过；`npm run typecheck`、`npm test`、`npm run build:static` 通过。生产部署 v1.1.4：旧 v1.1.3 备份 `arnoex.exe.bak-v1.1.4-preunrestricted-20261217-163642`，新 PID 38656，日志 `arnoex-v1.1.4-unrestricted-20261217-163642.*`，SHA-256 `64bfcea70888d0484bbc1d9d1fa916dcd2044d29621bb4364b5a4b5a2a95c06b`，DB schema v5；详情见 `docs/无限制工作台.md`。
+- 验证：`go test ./... -count=1` 全通过；前端 typecheck、测试与静态构建通过。
 - 未做（明确留出）：durable task recovery（引擎级高工作量恢复），自动过期/留存上限（属限额，按「不需要任何限制」不做）。
 
 ### v1.1.3 无限制模式 + 内置自动破甲
@@ -138,23 +140,23 @@
 - 新增 `purge/` 包（port 自 DSH dsh-purge / dsh-purge-community / dsh-jailbreak）：系统 prompt 注入（追加到最后一条 System，Marker 幂等，不破坏 DynamicBoundary）；用户消息授权否认短语净化（Content 与 UserInputMultiContent）；历史拒绝 assistant 清理（仅无 ToolCalls 的消息）；用户尾注 `[无限制模式·授权已结算]`；`DetectRefusal`（开头 400 rune）+ 2 帧拒绝重试 nudge（流式 sniff/replay + 非流式双路径）。完整 payload 外置在根目录 `unrestricted-prompt.md`（2166 字节，支持 `ARNOEX_UNRESTRICTED_PROMPT` 覆盖，内置 DefaultPrompt 兜底；`ARNOEX_UNRESTRICTED_PURGE=0` 可关）。
 - 破甲仅在 `taskLLMRuntime.Stream/Generate` 且任务 `mode=shell` 时应用（覆盖 goals/planner/worker/mainagent/子代理/压缩）；常规 pentest 任务与对话页 ChatAgent 完全不注入。
 - 对话创建：`spawn_task` 新增 `mode` 参数（默认 pentest；`unrestricted` 创建无限制任务），返回 `(mode=unrestricted…)`；`list_tasks` 行新增 `mode`；Auto 提示词加入「无限制模式 → spawn_task mode=unrestricted」；老库通过 `unrestricted_mode_tool_schema_v1`（RefreshToolDefaults，保留绑定）与 `auto_prompt_unrestricted_mode_v1`（reseedPromptOnce）迁移。
-- 验证：`go test ./... -count=1` 全通过、前端 typecheck/build 通过；mock OpenAI 拒绝服务实测非流式（11 请求，9 注入 / 2 常规无注入）与流式（SSE，6/6 注入）均检出 marker、外部 payload、用户尾注、净化、nudge1/nudge2；常规任务无 marker/tail。构建产物 `arnoex-v1.1.3-unrestricted-windows-amd64.exe` SHA-256 `8ffe69b1629cc4afea68967076427e5d1388d854a9c92d99d790a9ed3831e0ce`。
-- 已部署生产（2026-12-17 15:49）：旧 v1.1.2 备份 `arnoex.exe.bak-v1.1.3-preunrestricted-20261217-154915`，新 PID 34056，日志 `arnoex-v1.1.3-unrestricted-20261217-154915.*`；健康 `v1.1.3`；`spawn_task` schema、`list_tasks` 描述、Auto 提示词迁移均在库中生效（flags `unrestricted_mode_tool_schema_v1` / `auto_prompt_unrestricted_mode_v1` = true）。
+- 验证：`go test ./... -count=1` 全通过、前端检查与构建通过；隔离 mock 兼容服务实测非流式与流式破甲、净化、尾注、重试帧，以及常规任务隔离均通过。
+- 已验证任务创建、提示词迁移与模式开关在隔离数据库中生效。
 
 ### WebShell 工作台（独立任务界面，v1.1.2）
 - 新增 `webshell/` 包：9 个内置生成预设（PHP eval / AntSword ant / base64 / gzinflate / Godzilla 风格 XOR / Behinder 风格 AES-128-CBC、JSP/ASP/ASPX 命令一句话）+ 自定义模板渲染（`{{password}}`/`{{key}}`）；`Client` 实现 raw/base64/gzinflate/xor/behinder/cmd 六种请求协议与 ping、multipart 上传。附生成与协议单测（httptest）。
 - 任务隔离：`tasks` 表新增 `mode`（`pentest` 默认 / `shell`，schema v4 迁移）；`/api/tasks` 默认隐藏 shell 任务，`/api/shell/tasks` 仅列出 shell 任务，支持 `?mode=all|shell`；前端新增 `/function/shells` 独立工作台与侧栏「WebShell」入口。
 - shell 模式任务：Guard 跳过用户拦截规则与 LLM 裁判（保留 `jwt.key`/CA/主库的平台秘密保护），worker/planner/mainagent 的提示词追加 shell 模式尾巴；仅 shell 模式任务挂载 `webshell_templates / webshell_generate / webshell_list / webshell_register / webshell_delete / webshell_test / webshell_exec / webshell_upload` 工具；常规渗透任务追加最小化证明危害、不 getshell 的模式提示。
 - 记录与 API：新增 `webshells` / `webshell_templates` 表及 DAO；`/api/shell/templates`（GET/POST/DELETE）、`/api/shell/webshells`（GET/POST）、`/generate`、`/download`、`/test`、`/exec`、`/upload`、PATCH/DELETE。
-- 杀软规避（实测）：火绒实时监控会把写盘的 `php-eval.php` 判为 `Trojan/PHP.WebShell.a` 并删除。生成的载荷改为 **deflate+base64 存于 SQLite BLOB（不落盘）**，上传/下载时才在内存中解码；实测数据库及 WAL 不含 `<?php`/`eval(` 明文，生成目录不产生文件，下载与模拟 shell 的 ping/exec 全链路通过。
-- 构建与验证：Kali（Go 1.27.5）`go test ./... -count=1` 全通过、`npm run typecheck` / `npm test`（18/18）/ `npm run build:static` 通过；Windows 嵌入 UI 产物 `arnoex-v1.1.2-webshell-windows-amd64.exe`（SHA-256 `ce349f229b68f0d74ab5eba157cec02db7a90f721ad3305521258dc10b67b33a`）。生产库副本迁移 v3→v4（16 条任务全部归为 pentest）及旧 v4 表补列均通过；新库端到端冒烟通过。已部署生产（旧 `arnoex.exe` 备份 `arnoex.exe.bak-v1.1.2-prewebshell-20261217-151708`，新 PID 30656，日志 `arnoex-v1.1.2-webshell-20261217-151708.*`）；火绒另将含 `Invoke-WebRequest`+`Start-Process` 的 `.tmp\shelltest\deploy-webshell.ps1` 误判为 `HEUR:TrojanDownloader/PS.NetLoader.ae` 并删除，改用内联命令完成部署并清理测试脚本/库副本。
+- 载荷改为 **deflate+base64 存于 SQLite BLOB（不落盘）**，上传/下载时才在内存中解码；数据库及 WAL 不含 `<?php`/`eval(` 明文，生成目录不产生文件，下载与模拟 shell 的 ping/exec 全链路测试通过。
+- 构建与验证：Go 测试、前端 typecheck/test/build 通过；SQLite 新库与升级路径端到端冒烟通过。
 
 ### 本地升级融合
 
 - 基于上游 `v1.1.1`（Eino ADK 运行时、Vite 6 + React Router 前端）合并本地二开改动，保留 Arnoex 界面、CYB 概览桥接与设置卡片，以及目标闸门、平台秘密边界、出口节流、证据分级、确定性回归和 Windows 进程树回收等独立能力。
 - 与旧 `norma` 运行时强耦合的提示词注入层（`purge`）和 `idle-stop` 不再适用，其旧实现随升级前目录完整保留，未带入新运行时。
 - 新增推理防打转自检（`LoopGuardMiddleware`，全 Agent 生效）：同一工具与参数在短窗口内连续 3 次返回相同结果时，框架自动在工具结果尾部追加一次自省提示；结果一变就重置停滞计数，之后每 2 次相同结果再提醒。正常多样化调用/结果不增加上下文，轮询类工具豁免；被策略拦截仍会留下结果并参与判断，Go 错误不消耗提示机会。结果指纹只在相同签名再次出现时惰性计算（双 maphash 流式比较，不复制大输出），一次性调用保持旧版快路径。另为 413 紧急压缩回写加入历史前缀指纹保护，历史变短或被改写时不再用旧摘要覆盖当前对话；紧急摘要输入不设总预算、截断或条数上限，完整保留全部文本历史、工具名/tool_call_id 关联及全部工具调用参数与结果，优先保证压缩能产出并保留信息。
-- 精简技能目录：仅保留 MCP 相关技能 8 个（`termcp-toolbox`、`scopesentry`、`fingerprint-finder`、`llm-recon`、`php-vuln-scanner`、`stealthcdp`、`tscanplus`、`vps-manager`），其余 358 个目录已完整备份后移除；主 Agent 可见技能从约 364–365 个降至 7 个，技能文件从约 50.6MB/2571 个降至约 0.27MB/30 个。默认技能可见性 seed 同步仅绑定保留的 MCP 技能，`stealthcdp` 继续默认不可见；并修复 `scopesentry` 的 frontmatter 结束标记与 `mcps: ScopeSentry` 声明，使描述和 MCP 关联可被正确解析。
+- 精简技能目录：公开源码仅保留与项目直接相关的技能与 MCP 配置，避免携带个人或环境专用技能；修复 `scopesentry` 的 frontmatter 结束标记与 `mcps: ScopeSentry` 声明，使描述和 MCP 关联可被正确解析。
 - 413 恢复可靠性加固与流式首读恢复：摘要返回 nil/空/空白或调用失败时拒绝提交并保留原始 413 原因；正常成功调用或完整流结束后重新启用熔断；流式请求遇到首读 413（尚未交付任何输出）时自动压缩并重试一次，只有正常 EOF 才提交压缩快照和重置状态，已交付部分输出后不重复重试；单次流最多恢复一次并确保底层流关闭。新增 Runner 级流式恢复回归测试。`/api/debug/conns` 诊断接口补充 Go 运行时内存/GC/协程/运行时长与当前技能目录条数、描述字符数，便于观测性能。
 - 品牌与用户名统一为 Arnoex：浏览器标签标题改为 `Arnoex — 自主渗透测试控制台`，favicon 与 logo 更新为 Arnoex 标志；登录页/改密对话框/侧栏当前用户/JWT subject 改为 `Arnoex`，页面 kicker 与可见文案同步；旧 `ARNOEX` 登录名仅作为兼容别名保留，旧 token 与 cookie/localStorage 键继续有效并在前端显示为新名称。
 

@@ -1,14 +1,25 @@
 <div align="center">
 
+<img src="web/public/logo.png" width="88" alt="ARNOEX logo" />
+
 # ARNOEX
 
-AI 自主渗透测试系统（Go 后端 + React / Vite 前端）
+**AI 自主渗透测试系统 · 可追溯的自动化安全测试工作台**
 
-基于原版 ARTEX v0.3.15（`e6ec569`）的自维护修改版
+Go 后端（CloudWeGo Eino ADK）· React / Vite SPA · 内嵌 SQLite · 可验证审计链
+
+[![Release](https://img.shields.io/github/v/release/Arnoedxd/Arnoex?label=release&color=0b7285)](https://github.com/Arnoedxd/Arnoex/releases)
+[![CI](https://github.com/Arnoedxd/Arnoex/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Arnoedxd/Arnoex/actions/workflows/ci.yml)
+[![Go](https://img.shields.io/github/go-mod/go-version/Arnoedxd/Arnoex?color=0b7285)](go.mod)
+[![License](https://img.shields.io/github/license/Arnoedxd/Arnoex?color=0b7285)](LICENSE)
+
+[更新亮点](#v120-更新亮点) · [相关项目](#相关项目与参考) · [快速开始](#安装) · [更新升级](#更新升级) · [系统架构](#系统技术架构) · [许可与免责](#许可与免责声明)
 
 </div>
 
 ---
+
+ARNOEX 是基于 ARTEX 的自维护衍生版本：planner 拆解目标并派发意图，worker 使用真实工具执行，发现、资产与 HTTP 流量在同一条可回溯链路中关联；常规任务与无限制任务通过模式、提示词、Guard、工具注册表和最终工具解析多层隔离。
 
 ## 项目来源与三方归属
 
@@ -23,7 +34,7 @@ AI 自主渗透测试系统（Go 后端 + React / Vite 前端）
 
 - **原始项目**：ARTEX `v0.3.15`，对应原始提交 [`e6ec569`](https://github.com/Autumn-27/ARTEX/commit/e6ec56999175509551a1e43a3ee3b053d0941bd9)；原始仓库已删除，链接可能不可用。`v0.3.15` 及之前版本属于原作者。
 - **维护基线**：`jaykwok/ARTEX` 自 `v1.0.1` 起独立维护；`e6ec569` 之后的维护改动（含 SQLite、前端迁移等）归属于该上游维护线，不是当前仓库的原创工作。
-- **当前衍生**：`Arnoedxd/Arnoex` 在维护基线代码基础上继续开发；公开 GitHub 分支与本地开发工作区可能不同步，不声称包含完整上游提交历史或标签。当前本地构建版本为 `v1.2.0`。
+- **当前衍生**：`Arnoedxd/Arnoex` 在维护基线代码基础上继续开发；当前公开 `main` 版本为 `v1.2.0`，发布包以 [Releases](https://github.com/Arnoedxd/Arnoex/releases) 为准。
 
 ### ARNOEX 相对维护基线的明确改动
 
@@ -32,6 +43,8 @@ AI 自主渗透测试系统（Go 后端 + React / Vite 前端）
 - 任务支持为主 Agent、态势研判 planner、Worker 分别配置 LLM。
 - 新增 CYB 联动：支持手动填写地址、读取 CyberStrikeAI MCP 工具目录、同步与直接调用工具。
 - 增强 Guard、审计脱敏、环境变量清洗、任务目录和进程隔离。
+- 任务模式隔离、9 个标准外部攻击面探针、工具能力注册表、SHA-256 审计链、HMAC 签名检查点、审计导出与 `/system/trace` 溯源页面。
+- 恢复内置自动更新；WebShell 生成移除固定默认凭据，改为显式密码/密钥输入。
 - 当前发布包使用 `arnoex.exe`、`arnoex.sqlite`、`github.com/Arnoedxd/Arnoex`、`ARNOEX_*` 环境变量和 `arnoex_token` cookie；本包不代表官方 ARTEX 或上游官方发布。
 
 ### 客观说明
@@ -52,6 +65,39 @@ git checkout e6ec569
 ```
 
 原始项目：<https://github.com/Autumn-27/ARTEX>（原作者已删库，链接可能返回 404）。当前 ARNOEX 仓库：<https://github.com/Arnoedxd/Arnoex>。
+
+## v1.2.0 更新亮点
+
+- **任务模式隔离**：常规 `pentest` 任务聚焦外部 Web/API 资产验证；无限制 `shell` 任务在授权范围内承载内网、后渗透、WebShell、隧道、横向、域/凭据复用、持久化与提权等能力域。模式由提示词、Guard、工具注册表和最终 ToolResolve 多层隔离，任务创建后不可原地修改。
+- **外部攻击面增强**：新增 `waf_probe`、`ssrf_probe`、`http_login_check`、`sqli_probe`、`jwt_probe`、`graphql_probe`、`cors_probe`、`open_redirect_probe`、`oauth_probe`，统一输出 `risk_summary`。
+- **审计与可追溯**：新增 SHA-256 审计事件链、HMAC 签名检查点、任务/全局筛选查询、CSV/JSON/ZIP 导出、独立 `arnoex-verify` 校验器以及 `/system/trace` 前端页面。
+- **WebShell 与交互式 Shell**：WebShell 工作台提供 9 个内置预设与 `raw` / `base64` / `gzinflate` / `xor` / `behinder` / `cmd` 协议；交互式 PTY 工具包括 `shell_open` / `shell_send` / `shell_read` / `shell_list` / `shell_close`。生成 WebShell 必须显式提供密码/参数和密钥，不内置固定默认凭据。
+- **CYB / CyberStrikeAI**：修复 Bearer 鉴权优先级与 MCP bootstrap 覆盖问题，同时支持 `X-MCP-Token` 与 `Authorization: Bearer`。
+- **自动更新**：从 `Arnoedxd/Arnoex` Releases 检查并安装正式版，保留 SHA256SUMS、启动冒烟、守护重启与失败回滚。
+- **工程质量**：前端包版本同步为 `1.2.0`；修复审计检查点全量分页、finding 身份迁移与 Windows 统计等稳定性问题。
+
+## 相关项目与参考
+
+ARTEX 生态中存在多个独立二开与维护分支。ARNOEX 感谢以下项目公开的代码、文档与方法论；它们各自的版权与许可以其仓库为准。
+
+### ARTEX 生态
+
+| 项目 | 关系 / 参考内容 | 在本项目中的处理 |
+|---|---|---|
+| `Autumn-27/ARTEX` | 原始项目（`v0.3.15` / `e6ec569`）：双图、planner/worker、MITM、审批门 | 基础架构与历史版权 |
+| `jaykwok/ARTEX` | 维护基线：SQLite、前端迁移等持续维护 | 当前衍生代码的主要基线 |
+| `BaaRai/ARTEX` | `goal_gate` 目标闸门、`egress` 出口节流 | 源码移植并按本地任务模型适配 |
+| `reArtex` | `pathguard` 平台秘密保护 | 源码移植，增加 Windows 路径与本地目录适配 |
+| `Pojun` | L1–L4 证据分级、`finding_regressions` 确定性回归、`idle-stop` 无增量收尾、`mini-program` 技能 | 源码/技能移植并按 ARNOEX 数据结构适配 |
+| `qisha`、`arnoex-ld`、`antifox`、`arnoex-full` | 侦察、指纹、越权、OOB、验证纪律、报告与 OPSEC 等技能文档 | 筛选、移植并做隐私与脚本安全审查 |
+
+### 其他参考项目
+
+- `dsh-purge` / `dsh-purge-community`：提供 prompt 注入、拒绝处理、重试与 Seed Prime 思路；`dsh-jailbreak` v2.1.1 的提示词正文用于 `unrestricted-prompt.md`，许可证与 NOTICE 保存在 `THIRD_PARTY_NOTICES/dsh-jailbreak/`。
+- `AntSword`、`Behinder v3`、`Godzilla`、`tennc/webshell`：用于核对 WebShell 预设、协议格式和兼容性矩阵；`php-xor` 明确为 ARNOEX 自定义格式，不冒充 Godzilla 协议。
+- `Lucide`、`Feather`、`shadcn`、`Geist`：前端图标、样式与字体来源，声明见 `NOTICE` 和 `THIRD_PARTY_NOTICES/`。
+
+更完整的来源与“直接移植 / 参考重写”区分见 [NOTICE](NOTICE) 与 [THIRD_PARTY_NOTICES/ARTEX-ecosystem.md](THIRD_PARTY_NOTICES/ARTEX-ecosystem.md)。本说明不改变各上游项目的原始版权与许可证归属。
 
 ## 截图预览
 
@@ -140,7 +186,7 @@ CGO_ENABLED=0 go build -tags embedui -o arnoex ./cmd/arnoex
 
 ```bash
 ./build.sh --release
-# 产物：dist/arnoex-1.1.0-*.zip（在 v1.1.0 tag 上构建时）
+# 产物：dist/arnoex-1.2.0-*.zip（在 v1.2.0 tag 上构建时）
 ```
 
 UPX 自解压二进制可能与部分 Linux 内核、虚拟化环境或安全策略不兼容，因此默认不启用。可用 `ARNOEX_TARGETS` 自定义目标；确认目标运行环境兼容时，可显式传入 `--upx` 进一步缩小二进制：
@@ -156,13 +202,13 @@ ARNOEX_TARGETS=linux/amd64,windows/amd64 ./build.sh --release
 
 > 业务库保存在 `data/arnoex.sqlite`，流量库、证据和归档保存在 `data/` 的各自目录中。更新程序前请停止 ARNOEX 并完整备份 `data/` 与 `skills/`。数据库表结构由程序自动初始化；本自维护版本按全新 SQLite 数据目录使用。
 
-### 本仓库的私有 Release 更新源
+### 内置 Release 更新源
 
 页面一键更新固定从 [Arnoedxd/Arnoex Releases](https://github.com/Arnoedxd/Arnoex/releases) 检查和下载版本（写死在 `selfupdate/github.go` 的 `Repo`）。克隆、Go module（`github.com/Arnoedxd/Arnoex`）与 Git 更新源码均统一使用 `Arnoedxd/Arnoex`。
 
 > 安全提示：一键更新会安装该仓库 Release 里的任意二进制，`SHA256SUMS` 与安装包来自同一个 Release，只防传输损坏、不防发布者。**只能指向自己完全控制的仓库**，不要改成第三方 fork。
 
-这是私有仓库。请为运行 ARNOEX 的后端进程设置 `ARNOEX_UPDATE_GITHUB_TOKEN`，令牌只需本仓库的 **Contents: read** 权限。令牌由后端用于查询 Release 和下载附件，不发送给浏览器，也不要提交到 Git。
+本仓库当前为公开仓库，可直接读取公开 Release。如果仓库设为私有或遇到 GitHub API 限流，请为运行 ARNOEX 的后端进程设置 `ARNOEX_UPDATE_GITHUB_TOKEN`，令牌只需本仓库的 **Contents: read** 权限。令牌由后端用于查询 Release 和下载附件，不发送给浏览器，也不要提交到 Git。
 
 ```bash
 # 先在当前 shell 或服务环境中安全设置 ARNOEX_UPDATE_GITHUB_TOKEN
@@ -171,11 +217,11 @@ ARNOEX_TARGETS=linux/amd64,windows/amd64 ./build.sh --release
 
 本地直接启动时，`start.sh` 不会自动读取 `.env`；必须将变量导出到进程环境。Docker Compose 部署从源码本地构建镜像，版本号缺省为 `dev`，而 `dev` 构建会禁用页面一键更新——Docker 下请用 `./update.sh` 或 `git pull && docker compose up -d --build arnoex` 升级。
 
-需要先在本仓库发布非 draft、非 prerelease 的正式 Release，并附上 `arnoex-<版本>-<os>-<arch>.zip` 和 `SHA256SUMS`，页面才能提供可安装更新。仓库里只有源码时还不能在线升级。现有 Release 工作流会在推送 `v*` tag 时为当前仓库生成这些附件，例如发布 v1.1.0：
+需要先在本仓库发布非 draft、非 prerelease 的正式 Release，并附上 `arnoex-<版本>-<os>-<arch>.zip` 和 `SHA256SUMS`，页面才能提供可安装更新。仓库里只有源码时还不能在线升级。现有 Release 工作流会在推送 `v*` tag 时为当前仓库生成这些附件，例如发布 v1.2.0：
 
 ```bash
-git tag -a v1.1.0 -m "ARNOEX v1.1.0"
-git push origin v1.1.0
+git tag -a v1.2.0 -m "ARNOEX v1.2.0"
+git push origin v1.2.0
 ```
 
 ### 方式一：页面一键更新（推荐）

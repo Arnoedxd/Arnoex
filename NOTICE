@@ -17,9 +17,10 @@ Original ARTEX source and historical changes remain the work of their
 respective authors.
 
 ARNOEX modifications include branding and interface changes, task/agent
-configuration additions, CYB integration changes, security hardening,
-audit/traceability features, and controlled automatic updates targeting the
-current ARNOEX repository.
+configuration additions, task mode isolation, external attack-surface probes,
+CYB integration changes, security hardening, audit/traceability features,
+explicit WebShell credential handling, and controlled automatic updates
+targeting the current ARNOEX repository.
 
 ARNOEX is not an official release of the upstream ARTEX project.
 
@@ -31,12 +32,23 @@ Modification date: 2026-12-20
 Additional source credits
 -------------------------
 
-The source comments credit the following projects for portions of this work.
+The source comments and implementation history credit the following projects
+for portions of this work. This list distinguishes direct source ports (adapted
+to the local architecture) from protocol or methodology references.
 
-- reArtex (pathguard)
-- BaaRai/ARTEX (egress and task goal checks)
-- Pojun (evidence classification and regression records)
-- dsh-purge-community (portions of purge/purge.go)
+- BaaRai/ARTEX (goal_gate and egress; source port with local adaptation)
+- reArtex (pathguard; source port with Windows/local-path adaptation)
+- Pojun (L1-L4 evidence guidance, finding_regressions, idle-stop and mini-program skill; port/adaptation)
+- qisha, arnoex-ld, antifox, arnoex-full (selected skill documents; ported with privacy and script review)
+- dsh-purge / dsh-purge-community (portions of purge implementation and prompt/refusal mechanics)
+- AntSword, Behinder v3, Godzilla and tennc/webshell (WebShell protocol compatibility references)
+
+Task mode isolation, the nine standard external probes, tool capability registry,
+audit event chain, checkpoints, export verifier, traceability UI, CYB auth fixes,
+automatic-update re-enablement and fixed-credential removal described in this
+release were primarily implemented locally in the ARNOEX codebase. They are not
+presented as copied from another ARTEX fork. See
+THIRD_PARTY_NOTICES/ARTEX-ecosystem.md for the public summary.
 
 Other notices retained in this source tree
 ------------------------------------------

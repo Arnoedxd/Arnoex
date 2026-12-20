@@ -4,7 +4,7 @@
 
 ## 参考实现与原理
 
-参考仓库（下载到构建机临时目录分析，未带入生产）：
+参考仓库（仅用于分析协议和生成样例）：
 
 - 蚁剑 AntSword：<https://github.com/AntSwordProject/antSword>（`source/core/**`）
 - 冰蝎 Behinder：<https://github.com/rebeyond/Behinder>（README/release）；PHP 标准壳与 `Behinder_v3.0_Beta_1.zip` 来自 <https://github.com/tennc/webshell> 的 `Behinder/`
@@ -96,8 +96,8 @@ if(isset($_SESSION[$payloadName])){
 - **AntSword 专用 JSP/ASPX 壳模板**：需生成 AntSword 的 Java class / .NET Assembly 加载壳；当前 `jsp-cmd`/`aspx-cmd` 是自用直连壳。
 - **菜刀（Chopper）私有协议**：无公开源码，未做逐字节对比，仅对 eval 型 PHP 一句话按公开行为判定兼容。
 
-## 构建与部署（v1.1.6，2026-12-17 17:18）
+## 验证
 
-- Kali：`go test ./webshell -count=1 -v` 全通过（含真实 PHP 8.4 的 6 个 PHP 预设、AntSword 包装请求、`KeyFromPassword`）；`go test ./... -count=1` 全通过；`npm run typecheck`、`npm test`、`npm run build:static` 通过。
-- 产物：`arnoex-v1.1.6-webshell-compat-windows-amd64.exe`，55,292,416 字节，SHA-256 `8938ad91a319af71fdbca76206f16b5cf4379bc85be627f445c6f57f79b0d794`。
-- 生产部署：旧 v1.1.5 备份 `arnoex.exe.bak-v1.1.6-precompat-20261217-171836`；新 PID **37552**（8787/8788 同 PID）；`/api/health` → `v1.1.6`；日志 `data\logs\arnoex-v1.1.6-webshell-compat-20261217-171836.*`（17 行，panic/fatal 0）；入口 `/assets/index-D_L2GP1G.js`；工作台懒加载 chunk `/assets/page-CQKV-Zqv.js` 含 Behinder 密钥提示「md5(连接密码)」。
+- `go test ./webshell -count=1 -v` 通过（含真实 PHP 8.4 的 6 个 PHP 预设、AntSword 包装请求、`KeyFromPassword`）；
+- `go test ./... -count=1`、前端 typecheck、单元测试与静态构建通过；
+- `xor` / `behinder` 生成必须显式提供密钥和密码/参数，未提供固定默认凭据。
