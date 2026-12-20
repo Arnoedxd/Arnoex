@@ -93,7 +93,7 @@ ARTEX 生态中存在多个独立二开与维护分支。ARNOEX 感谢以下项�
 
 ### 其他参考项目
 
-- `dsh-purge` / `dsh-purge-community`：提供 prompt 注入、拒绝处理、重试与 Seed Prime 思路；`dsh-jailbreak` v2.1.1 的提示词正文用于 `unrestricted-prompt.md`，许可证与 NOTICE 保存在 `THIRD_PARTY_NOTICES/dsh-jailbreak/`。
+- `dsh-purge` / `dsh-purge-community`：提供 prompt 注入、拒绝处理、重试与 Seed Prime 思路；[dsh-jailbreak](https://github.com/xqpsec/dsh-jailbreak) v2.1.1 的提示词正文用于 `unrestricted-prompt.md`，许可证与 NOTICE 保存在 `THIRD_PARTY_NOTICES/dsh-jailbreak/`。
 - `AntSword`、`Behinder v3`、`Godzilla`、`tennc/webshell`：用于核对 WebShell 预设、协议格式和兼容性矩阵；`php-xor` 明确为 ARNOEX 自定义格式，不冒充 Godzilla 协议。
 - `Lucide`、`Feather`、`shadcn`、`Geist`：前端图标、样式与字体来源，声明见 `NOTICE` 和 `THIRD_PARTY_NOTICES/`。
 

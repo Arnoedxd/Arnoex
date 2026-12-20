@@ -1,7 +1,7 @@
 # ARTEX 生态与参考项目说明
 
-本文件公开记录 ARNOEX 与 ARTEX 生态项目的关系，以及移植、参考和本地新增
-实现之间的边界。它不替代各上游仓库的许可证或版权声明。
+本文件公开记录 ARNOEX 与 ARTEX 生态项目的关系，以及移植、参考和本地新增实现之间的边界。
+核对日期：2026-12-20。它不替代各上游仓库的许可证或版权声明。
 
 ## 上游与基线
 
@@ -9,54 +9,70 @@
 |---|---|---|
 | `Autumn-27/ARTEX` | 原始项目 | `v0.3.15` / `e6ec569`；任务、双图、planner/worker、代理与审批等基础架构 |
 | `jaykwok/ARTEX` | 维护基线 | 自 `v1.0.1` 起持续维护的 SQLite、前端迁移等修改 |
-| `Arnoedxd/Arnoex` | 当前衍生仓库 | 在维护基线代码上继续开发，当前版本 `v1.2.0` |
+| `Arnoedxd/Arnoex` | 当前衍生仓库 | 在维护基线代码上继续开发，当前发布版本 `v1.2.0` |
 
 ## 直接移植或移植后适配
 
-| 来源 | 能力 | 处理方式 |
-|---|---|---|
-| `BaaRai/ARTEX` | `goal_gate` 目标闸门 | 移植到 `server/goal_gate.go`，适配本项目的任务创建流程与测试 |
-| `BaaRai/ARTEX` | `egress` 出口节流 | 移植到 `egress/`，保留每主机令牌桶、并发上限与 `Retry-After` 退避；移除依赖旧任务上下文的缓存层 |
-| `reArtex` | `pathguard` 平台秘密保护 | 移植到 `pathguard/`，适配本地 BaseDir、Windows 盘符路径和大小写不敏感比较 |
-| `Pojun` | L1–L4 证据分级 | 适配到 `agent/finding_evidence.go` 的固定 guidance 与 `severity_note` |
-| `Pojun` | `finding_regressions` 确定性回归 | 适配到 `db/finding_regressions*.go` 与 `server/finding_regressions.go` 的 SQLite/API 模型 |
-| `Pojun` | `idle-stop` 无增量收尾 | 适配到 `agent/idlestop.go` 与 worker 循环 |
-| `Pojun` | `mini-program` 技能 | 移植技能文档和脚本，补 Windows 编排入口与路径穿越测试 |
-| `qisha` / `arnoex-ld` / `antifox` / `arnoex-full` | 安全测试技能文档 | 比较筛选后移植；逐项检查个人路径、真实地址、凭据样式和可执行内容，公开源码只保留适合公开的技能 |
-| `dsh-purge` / `dsh-purge-community` | `purge/` 提示词注入、拒绝处理、重试与快照思路 | 按 ARNOEX 的 Eino 消息结构移植并适配 |
-| `dsh-jailbreak` v2.1.1 | `unrestricted-prompt.md` 的提示词正文 | 直接引用并保留上游许可证；ARNOEX 增加 `<unrestricted_mode>` 包装与标记 |
+以下项目均在公开仓库中核对到对应文件或能力，许可证由 GitHub 仓库元数据及许可证原文确认。
+
+| 来源 | 能力 | 本地对应位置 | 处理方式 |
+|---|---|---|---|
+| `BaaRai/ARTEX` | `goal_gate` 目标闸门 | `server/goal_gate.go` | 源码移植，适配任务创建流程与测试 |
+| `BaaRai/ARTEX` | `egress` 出口节流 | `egress/` | 源码移植，保留每主机令牌桶、并发上限与 `Retry-After` 退避；移除依赖旧任务上下文的缓存层 |
+| `wufufu770/reArtex` | `pathguard` 平台秘密保护 | `pathguard/` | 源码移植，适配本地 BaseDir、Windows 盘符路径和大小写不敏感比较 |
+| `chu0119/Pojun` | L1–L4 证据分级 | `agent/finding_evidence.go` | 适配为固定 guidance 与 `severity_note` |
+| `chu0119/Pojun` | `finding_regressions` 确定性回归 | `db/finding_regressions*.go`、`server/finding_regressions.go` | 适配 SQLite/API 模型 |
+| `chu0119/Pojun` | `idle-stop` 无增量收尾 | `agent/idlestop.go` | 适配 worker 循环 |
+| `chu0119/Pojun` | `mini-program` 技能 | `skills/mini-program/`（本机保留技能目录） | 移植技能文档和脚本，补 Windows 编排入口与路径穿越测试 |
+| `Maplisky/qisha` | 安全测试技能文档 | 部分技能文档 | 比较筛选后移植并脱敏 |
+| `ToMmy9-9/artex-ld` | 安全测试技能文档 | 部分技能文档 | 比较筛选后移植并脱敏 |
+| `AntiFox-AI/antifox` | 安全测试技能文档 | 部分技能文档 | 比较筛选后移植并脱敏 |
+| `200210xsb/artex-full` | 安全测试技能文档 | 部分技能文档 | 比较筛选后移植并脱敏 |
+| `mmparko/dsh-purge` | 提示词注入/拒绝处理机制参考 | `purge/` | 按 ARNOEX 的 Eino 消息结构移植并适配 |
+| `wutao1752036681/dsh-purge-community` | 拒绝重试、Seed Prime、注入位置等实现 | `purge/purge.go` | 移植并适配 |
+| `xqpsec/dsh-jailbreak` v2.1.1 | `unrestricted-prompt.md` 的提示词正文 | `unrestricted-prompt.md` | 直接引用 `prompts/engine-v2.md`，保留上游许可与 NOTICE；ARNOEX 增加包装与标记 |
 
 ## 仅协议/方法论参考
 
 | 来源 | 参考内容 | 边界 |
 |---|---|---|
-| `AntSword` | PHP encoder、eval 型 PHP 壳与包装请求 | 仅将兼容性相关协议纳入 WebShell 预设和测试 |
-| `Behinder v3` | PHP 标准壳、AES-128-CBC 零 IV、`assert|` 请求格式 | 用于核对 `php-behinder` 与 `behinder` 协议互通；密钥必须由调用方显式提供 |
+| `AntSword` | PHP encoder、eval 型 PHP 壳与包装请求 | 仅兼容性相关协议进入 WebShell 预设和测试 |
+| `Behinder v3` | PHP 标准壳、AES-128-CBC 零 IV、`assert|` 请求格式 | 用于核对 `php-behinder` 与 `behinder` 协议互通；未复制客户端源码 |
 | `Godzilla` / `tennc/webshell` | PHP_XOR_BASE64 / RAW 样例壳 | 用于兼容性对照；ARNOEX 的 `php-xor` 是自定义简化协议，不声称与 Godzilla 互通 |
 | `Lucide` / `Feather` | 覆盖图节点图标 | 许可证文本保存于 `THIRD_PARTY_NOTICES/Lucide-LICENSE.txt` |
 | `shadcn` / `Geist` | 前端样式/字体来源 | 许可证与字体声明保留在 `web/` 和 `NOTICE` |
 
 ## 上游链接、版本与许可证核对
 
-以下核对状态截至本文件更新时；没有记录的版本/提交不补造，保持“待核实”。
+核对方式：GitHub 仓库元数据和许可证文件；表的“核对版本/提交”是 2026-12-20 读取到的公开仓库 HEAD 或已知发布标签，不代表当时实际移植的精确提交（未记录的仍明确标注）。
 
-| 来源 | 上游链接 | 核对版本或提交 | 许可证/声明 | 本地对应位置 | 状态 |
-|---|---|---|---|---|---|
-| `Autumn-27/ARTEX` | `https://github.com/Autumn-27/ARTEX` | `v0.3.15` / `e6ec56999175509551a1e43a3ee3b053d0941bd9` | AGPL-3.0（维护基线记录；原仓库已删除） | 仓库整体历史基线 | 历史记录；原链接可能 404 |
-| `jaykwok/ARTEX` | `https://github.com/jaykwok/ARTEX` | 自 `v1.0.1` 起的维护线 | AGPL-3.0 | 维护基线 | 链接与许可证已核对 |
-| `BaaRai/ARTEX` | `https://github.com/BaaRai/ARTEX` | 移植时未固定到具体提交 | AGPL-3.0 | `server/goal_gate.go`、`egress/` | 链接与许可证已核对；提交待补核 |
-| `reArtex` | 待核实 | 待核实 | 待核实 | `pathguard/` | 上游链接与许可证待核实 |
-| `Pojun` | 待核实 | 待核实 | 待核实 | `agent/finding_evidence.go`、`db/finding_regressions*.go`、`agent/idlestop.go`、`mini-program` | 上游链接与许可证待核实 |
-| `qisha` / `arnoex-ld` / `antifox` / `arnoex-full` | 待核实 | 待核实 | 待核实 | 部分技能文档 | 逐项来源与许可证待核实 |
-| `dsh-purge` / `dsh-purge-community` | 待核实 | 待核实 | 待核实 | `purge/` | 上游链接与许可证待核实 |
-| `dsh-jailbreak` v2.1.1 | `https://github.com/xqpsec/dsh-jailbreak` | `v2.1.1` | AGPL-3.0-only；NOTICE/许可文本保留于 `THIRD_PARTY_NOTICES/dsh-jailbreak/` | `unrestricted-prompt.md` | 已保留上游声明；附加条款适用范围待作者确认 |
-| `AntSword` | 上游项目链接待核实 | 待核实 | 待核实 | `webshell/` 兼容性测试 | 仅协议参考，链接/版本待核实 |
-| `Behinder v3` | `https://github.com/rebeyond/Behinder` | v3 系列（具体提交待核实） | 待核实 | `webshell/` Behinder 预设与协议 | 链接已记录；具体版本/许可证待核实 |
-| `Godzilla` / `tennc/webshell` | `https://github.com/tennc/webshell` | 待核实 | 待核实 | WebShell 兼容性对照 | 仅样例参考；版本/许可证待核实 |
-| `Lucide` / `Feather` | `https://github.com/lucide-icons/lucide` | Lucide v1.22.0 | ISC；Feather 部分 MIT | `THIRD_PARTY_NOTICES/Lucide-LICENSE.txt` | 已保留声明 |
-| `shadcn` / `Geist` | 见 `web/` 与 `NOTICE` 内原始声明 | 待核实 | MIT / SIL OFL 1.1（按文件声明） | `web/src/styles/ui-variants.css`、`web/src/assets/fonts/` | 保留原声明；版本按文件记录 |
+| 来源 | 上游链接 | 核对版本/提交 | 许可证/声明 | 结论 |
+|---|---|---|---|---|
+| `Autumn-27/ARTEX` | `https://github.com/Autumn-27/ARTEX` | `v0.3.15` / `e6ec56999175509551a1e43a3ee3b053d0941bd9` | AGPL-3.0（维护基线记录；原仓库已删除） | 历史基线；原链接可能 404，公开 fork 保留同源版本 |
+| `jaykwok/ARTEX` | `https://github.com/jaykwok/ARTEX` | HEAD `820ed00c0aeb`（2026-12-14） | AGPL-3.0 | 维护基线，可继续按 AGPL 使用 |
+| `BaaRai/ARTEX` | `https://github.com/BaaRai/ARTEX` | HEAD `1c5ddfc12bc8`（2026-12-20）；移植时精确提交未记录 | AGPL-3.0 | `goal_gate`、`egress` 已确认存在并可移植；提交待补核 |
+| `wufufu770/reArtex` | `https://github.com/wufufu770/reArtex` | HEAD `4087ff7b1681`（2026-12-12）；`pathguard/pathguard.go` 存在 | AGPL-3.0 | 可移植并保留署名/AGPL |
+| `chu0119/Pojun` | `https://github.com/chu0119/Pojun` | HEAD `53d480c98680`（2026-12-20）；`db/finding_regressions.go` 存在 | AGPL-3.0 | 证据分级、回归、idle-stop、技能可移植 |
+| `Maplisky/qisha` | `https://github.com/Maplisky/qisha` | HEAD `335daab9d1c3`（2026-11-25）；`skills/src-hunting/SKILL.md` 存在 | AGPL-3.0 | 技能文档可移植并保留署名 |
+| `ToMmy9-9/artex-ld` | `https://github.com/ToMmy9-9/artex-ld` | HEAD `7cc160575cd1`（2026-11-25）；`skills/fingerprint-finder/SKILL.md` 存在 | AGPL-3.0 | 技能文档可移植；另有 `shdow-xx/artex-ld` 仓库，但对应技能路径核对命中本仓库 |
+| `AntiFox-AI/antifox` | `https://github.com/AntiFox-AI/antifox` | HEAD `83551e82c038`（2026-12-20）；`skills/report-generation/SKILL.md` 存在 | AGPL-3.0 | 技能文档可移植并保留署名 |
+| `200210xsb/artex-full` | `https://github.com/200210xsb/artex-full` | HEAD `2ce470adf5ed`（2026-11-30）；`skills/llm-recon/SKILL.md` 存在 | AGPL-3.0 | 技能文档可移植并保留署名 |
+| `mmparko/dsh-purge` | `https://github.com/mmparko/dsh-purge` | HEAD `033e6bd1e0f1`（2026-10-13）；公开镜像；本地笔记提到 `v1.1.71` | MIT，Copyright (c) 2026 小杨；原文见 `THIRD_PARTY_NOTICES/dsh-purge-LICENSE.txt` | 许可证已核对；精确移植提交未记录 |
+| `wutao1752036681/dsh-purge-community` | `https://github.com/wutao1752036681/dsh-purge-community` | HEAD `0e2a020df8c2`（2026-11-11）；公开镜像 | MIT，Copyright (c) 2026 小杨；原文见 `THIRD_PARTY_NOTICES/dsh-purge-community-LICENSE.txt` | 两份 LICENSE 原文逐字节一致；精确移植提交未记录 |
+| `xqpsec/dsh-jailbreak` v2.1.1 | `https://github.com/xqpsec/dsh-jailbreak` | `v2.1.1`；NOTICE、LICENSE、LICENSE-GATE、LICENSE-COMMERCIAL.md、SCOPE.md 与上游逐字节一致 | AGPL-3.0-only + AGPL-3.0 第 7 条附加署名条款；`lib/gate.js`、`gate.json`、`scope.txt` 为 MIT | 当前只引用 `prompts/engine-v2.md`；上游文件完整保留，README 有链接，不使用 gate，不声称是官方 dsh-jailbreak |
+| `AntSwordProject/antSword` | `https://github.com/AntSwordProject/antSword` | 公开仓库 | MIT | 仅协议参考；可保留署名后复用 |
+| `rebeyond/Behinder` | `https://github.com/rebeyond/Behinder` | 公开仓库 | 未声明开源许可证 | 仅核对协议/行为，未复制客户端源码；如需复制源码应先取得许可 |
+| `tennc/webshell` | `https://github.com/tennc/webshell` | 公开仓库 | MIT | 样例壳参考，保留署名/许可 |
+| `Lucide` / `Feather` | `https://github.com/lucide-icons/lucide` | Lucide v1.22.0 | ISC；Feather 部分 MIT | 已保留声明 |
+| `shadcn` / `Geist` | 见 `web/` 与 `NOTICE` 内原始声明 | 待核实 | MIT / SIL OFL 1.1（按文件声明） | 保留原声明；版本按文件记录 |
 
-待核实条目不得被解释为已取得特定许可证或特定版本授权；如需对外分发有疑问的移植片段，应先补齐上游链接、版本、许可证与本地对应位置，或将其从公开源码中移除。
+## 许可证结论（仅依据公开文本）
+
+- **AGPL-3.0 项目**（ARTEX 系列、reArtex、Pojun、qisha、artex-ld、antifox、artex-full）：可以复制、修改、再分发，前提是保留原版权/许可证/署名、标明修改，并让衍生作品继续按 AGPL-3.0 提供完整对应源码；通过网络提供服务时需按 AGPL 第 13 条提供源码。ARNOEX 本身按 AGPL-3.0 发布，当前使用方式与这些上游兼容。无需逐个联系作者取得额外许可。
+- **MIT 项目**（dsh-purge、dsh-purge-community、AntSword、tennc/webshell）：可以复制、修改、再分发（包括闭源分发），但必须在副本或实质部分中保留版权声明和许可声明。两个 dsh-purge 仓库的 MIT 原文已分别保存并在 `NOTICE` 中保留“Copyright (c) 2026 小杨”。
+- **dsh-jailbreak**：主项目为 AGPL-3.0-only，gate 相关文件单独为 MIT。当前 ARNOEX 只引用 `prompts/engine-v2.md` 的提示词正文，不是 dsh-jailbreak 的改名 fork，不发行 gate；保留 NOTICE/LICENSE/LICENSE-GATE/LICENSE-COMMERCIAL/SCOPE 原文、保留 README 上游链接，并按 AGPL-3.0 公开 ARNOEX 源码。按公开许可证文本，当前引用不需要先联系作者；若将来改名为 dsh-jailbreak 的衍生发行版、移除 SCOPE 或默认禁用 gate，则需重新核对第 7 条附加条款。
+- **Behinder v3**：上游仓库未声明开源许可证；当前只参考协议行为，未复制其客户端代码。不要将未授权的 Behinder 源码复制进仓库。
+- 以上是公开许可证文本的核对结论，不改变各项目的商标、名称或作者署名；`ARTEX`、`dsh-jailbreak` 等名称不表示官方关联或背书。
 
 ## 本轮本地新增实现
 
@@ -67,5 +83,3 @@
 - SHA-256 审计事件链、HMAC 签名检查点、CSV/JSON/ZIP 导出、独立校验器与 `/system/trace` UI；
 - CYB Bearer / MCP bootstrap 鉴权修复；
 - 内置自动更新恢复、固定 WebShell 默认凭据移除与发布工程质量修复。
-
-如发现遗漏的上游署名或需要补充许可证文本，应以对应上游仓库的 LICENSE/NOTICE 为准并在后续版本补齐。

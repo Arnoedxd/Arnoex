@@ -33,15 +33,20 @@ Additional source credits
 -------------------------
 
 The source comments and implementation history credit the following projects
-for portions of this work. This list distinguishes direct source ports (adapted
-to the local architecture) from protocol or methodology references.
+for portions of this work. Public repository links, checked versions and
+license evidence are recorded in THIRD_PARTY_NOTICES/ARTEX-ecosystem.md.
 
-- BaaRai/ARTEX (goal_gate and egress; source port with local adaptation)
-- reArtex (pathguard; source port with Windows/local-path adaptation)
-- Pojun (L1-L4 evidence guidance, finding_regressions, idle-stop and mini-program skill; port/adaptation)
-- qisha, arnoex-ld, antifox, arnoex-full (selected skill documents; ported with privacy and script review)
-- dsh-purge / dsh-purge-community (portions of purge implementation and prompt/refusal mechanics)
-- AntSword, Behinder v3, Godzilla and tennc/webshell (WebShell protocol compatibility references)
+- BaaRai/ARTEX (https://github.com/BaaRai/ARTEX; AGPL-3.0; goal_gate and egress; source port with local adaptation)
+- reArtex (https://github.com/wufufu770/reArtex; AGPL-3.0; pathguard; source port with Windows/local-path adaptation)
+- Pojun (https://github.com/chu0119/Pojun; AGPL-3.0; L1-L4 evidence guidance, finding_regressions, idle-stop and mini-program skill; port/adaptation)
+- qisha (https://github.com/Maplisky/qisha; AGPL-3.0; selected skill documents; ported with privacy and script review)
+- artex-ld (https://github.com/ToMmy9-9/artex-ld; AGPL-3.0; selected skill documents; ported with privacy and script review)
+- antifox (https://github.com/AntiFox-AI/antifox; AGPL-3.0; selected skill documents; ported with privacy and script review)
+- artex-full (https://github.com/200210xsb/artex-full; AGPL-3.0; selected skill documents; ported with privacy and script review)
+- dsh-purge (https://github.com/mmparko/dsh-purge; MIT; portions of purge implementation and prompt/refusal mechanics)
+- dsh-purge-community (https://github.com/wutao1752036681/dsh-purge-community; MIT; refusal retry, Seed Prime and injection-position mechanics)
+- xqpsec/dsh-jailbreak v2.1.1 (https://github.com/xqpsec/dsh-jailbreak; AGPL-3.0-only plus section 7 attribution terms; unrestricted prompt text)
+- AntSword (https://github.com/AntSwordProject/antSword; MIT), Behinder v3 (protocol reference only; upstream has no declared license), Godzilla / tennc/webshell (https://github.com/tennc/webshell; MIT) (WebShell protocol compatibility references)
 
 Task mode isolation, the nine standard external probes, tool capability registry,
 audit event chain, checkpoints, export verifier, traceability UI, CYB auth fixes,
@@ -58,8 +63,15 @@ Other notices retained in this source tree
 - web/src/assets/fonts/LICENSE.txt covers the bundled Geist fonts under
   the SIL Open Font License 1.1.
 
-Notice for material credited to dsh-purge-community
----------------------------------------------------
+Notices for material credited to dsh-purge and dsh-purge-community
+-------------------------------------------------------------------
+
+The upstream LICENSE files at
+https://github.com/mmparko/dsh-purge/blob/master/LICENSE and
+https://github.com/wutao1752036681/dsh-purge-community/blob/main/LICENSE
+were checked on 2026-12-20 and contain identical MIT text. Copies are retained
+as THIRD_PARTY_NOTICES/dsh-purge-LICENSE.txt and
+THIRD_PARTY_NOTICES/dsh-purge-community-LICENSE.txt.
 
 MIT License
 

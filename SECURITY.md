@@ -17,7 +17,7 @@ Use GitHub's private vulnerability reporting for this repository:
 
 https://github.com/Arnoedxd/Arnoex/security/advisories/new
 
-GitHub requires sign-in to open a private advisory. If that entry point is unavailable, contact the maintainer privately through the contact method listed on the maintainer's GitHub profile; do not post exploit details in a public repository channel.
+GitHub requires sign-in to open a private advisory. If that entry point is unavailable, do not post vulnerability details in any public repository channel.
 
 This policy covers vulnerabilities in the ARNOEX source code, default configuration, packaging, update flow and documentation in this repository. Reports about third-party forks, upstream ARTEX forks, third-party services or infrastructure operated by someone else should be sent to their respective maintainers.
 

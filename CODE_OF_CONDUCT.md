@@ -35,11 +35,11 @@ This Code of Conduct applies within all project spaces and when an individual is
 
 ## Reporting and Confidentiality
 
-If you experience or witness unacceptable behavior, report it privately to the maintainer through the contact method listed on the maintainer's GitHub profile. Do not include credentials, private logs or another person's personal information in a public Issue or Pull Request.
+If you experience or witness unacceptable behavior, report it through GitHub's abuse reporting channel: https://github.com/contact/report-abuse. Do not include credentials, private logs or another person's personal information in a public Issue or Pull Request.
 
 Reports will be reviewed promptly and kept confidential to the extent possible. Maintainers will avoid conflicts of interest and may step aside from handling a report when they are involved. Retaliation against anyone who reports a concern in good faith is prohibited.
 
-If a report concerns a maintainer, use another private contact route listed on the project's GitHub profile or GitHub's abuse-reporting channels.
+If a report concerns a maintainer, use the same independent GitHub abuse-reporting channel. Reports submitted there are handled by GitHub; project maintainers will cooperate where appropriate.
 
 ## Enforcement Guidelines
 

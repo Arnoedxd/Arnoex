@@ -8,7 +8,7 @@ Thanks for helping improve ARNOEX. Please keep changes focused, reproducible and
 - **Bug or functional problem**: open an Issue using the bug report form.
 - **Documentation correction**: use the documentation feedback form.
 - **Feature proposal**: use the feature request form; describe the problem before the proposed implementation.
-- **General questions about using ARNOEX**: keep them out of security reports and avoid posting private logs or customer data.
+- **General usage questions**: not accepted as a separate channel; only submit them when they include a reproducible Bug or a concrete documentation correction.
 
 Search existing Issues before opening a new one. Include the ARNOEX version or commit, environment, minimal reproduction steps, expected behavior, actual behavior and sanitized evidence.
 
