@@ -87,17 +87,20 @@ ARTEX 生态中存在多个独立二开与维护分支。ARNOEX 感谢以下项�
 | `Autumn-27/ARTEX` | 原始项目（`v0.3.15` / `e6ec569`）：双图、planner/worker、MITM、审批门 | 基础架构与历史版权 |
 | `jaykwok/ARTEX` | 维护基线：SQLite、前端迁移等持续维护 | 当前衍生代码的主要基线 |
 | `BaaRai/ARTEX` | `goal_gate` 目标闸门、`egress` 出口节流 | 源码移植并按本地任务模型适配 |
-| `reArtex` | `pathguard` 平台秘密保护 | 源码移植，增加 Windows 路径与本地目录适配 |
-| `Pojun` | L1–L4 证据分级、`finding_regressions` 确定性回归、`idle-stop` 无增量收尾、`mini-program` 技能 | 源码/技能移植并按 ARNOEX 数据结构适配 |
-| `qisha`、`arnoex-ld`、`antifox`、`arnoex-full` | 侦察、指纹、越权、OOB、验证纪律、报告与 OPSEC 等技能文档 | 筛选、移植并做隐私与脚本安全审查 |
+| [`wufufu770/reArtex`](https://github.com/wufufu770/reArtex) | `pathguard` 平台秘密保护 | 源码移植，增加 Windows 路径与本地目录适配 |
+| [`chu0119/Pojun`](https://github.com/chu0119/Pojun) | L1–L4 证据分级、`finding_regressions` 确定性回归、`idle-stop` 无增量收尾、`mini-program` 技能 | 源码/技能移植并按 ARNOEX 数据结构适配 |
+| [`Maplisky/qisha`](https://github.com/Maplisky/qisha)、[`ToMmy9-9/artex-ld`](https://github.com/ToMmy9-9/artex-ld)、[`AntiFox-AI/antifox`](https://github.com/AntiFox-AI/antifox)、[`200210xsb/artex-full`](https://github.com/200210xsb/artex-full) | 侦察、指纹、越权、OOB、验证纪律、报告与 OPSEC 等技能文档 | 筛选、移植并做隐私与脚本安全审查 |
 
 ### 其他参考项目
 
-- `dsh-purge` / `dsh-purge-community`：提供 prompt 注入、拒绝处理、重试与 Seed Prime 思路；[dsh-jailbreak](https://github.com/xqpsec/dsh-jailbreak) v2.1.1 的提示词正文用于 `unrestricted-prompt.md`，许可证与 NOTICE 保存在 `THIRD_PARTY_NOTICES/dsh-jailbreak/`。
+- [`mmparko/dsh-purge`](https://github.com/mmparko/dsh-purge) / [`wutao1752036681/dsh-purge-community`](https://github.com/wutao1752036681/dsh-purge-community)：提供 prompt 注入、拒绝处理、重试与 Seed Prime 思路；原作者为 **小杨（@YuJunZhiXue）**，原项目 `YuJunZhiXue/dsh-purge` 已不可访问，上述公开镜像的 MIT 原文保存在 `THIRD_PARTY_NOTICES/`。其上游 README 还包含“免费/非盈利、转售即终止许可”的声明，商业化前需向权利人澄清；当前开源使用保留原作者署名与声明。
+- [xqpsec/dsh-jailbreak](https://github.com/xqpsec/dsh-jailbreak) v2.1.1：提示词正文用于 `unrestricted-prompt.md`；上游 NOTICE、LICENSE、LICENSE-GATE、LICENSE-COMMERCIAL.md 与 SCOPE.md 原样保存在 `THIRD_PARTY_NOTICES/dsh-jailbreak/`。当前使用不涉及 gate 代码，不声称是官方项目。
 - `AntSword`、`Behinder v3`、`Godzilla`、`tennc/webshell`：用于核对 WebShell 预设、协议格式和兼容性矩阵；`php-xor` 明确为 ARNOEX 自定义格式，不冒充 Godzilla 协议。
 - `Lucide`、`Feather`、`shadcn`、`Geist`：前端图标、样式与字体来源，声明见 `NOTICE` 和 `THIRD_PARTY_NOTICES/`。
 
 更完整的来源与“直接移植 / 参考重写”区分见 [NOTICE](NOTICE) 与 [THIRD_PARTY_NOTICES/ARTEX-ecosystem.md](THIRD_PARTY_NOTICES/ARTEX-ecosystem.md)。本说明不改变各上游项目的原始版权与许可证归属。
+
+`React` 的 MIT 许可证原文另存于 `THIRD_PARTY_NOTICES/React-LICENSE.txt`；`web/LICENSE` 保留原始前端模板的 MIT 声明。浏览器扩展随仓库按 AGPL-3.0 分发，其独立压缩包包含 `LICENSE` 与 `NOTICE`。
 
 ## 社区、安全与贡献
 
@@ -655,6 +658,10 @@ flowchart TB
 
 这意味着任何人都可以自由使用、修改和分发本项目，但**衍生作品必须同样以 AGPL-3.0 开源**；特别地，**若你修改本项目并通过网络（如部署为在线服务）向用户提供，也必须向这些用户公开对应的完整源码**。
 
+### AGPL 网络服务源码提供
+
+如果运营者修改 ARNOEX 并将其作为网络服务向用户提供，应按照 AGPL-3.0 第 13 条向远程用户提供显著、可访问的对应完整源码链接。公开 GitHub 仓库本身不自动满足部署侧的提供义务；部署者需要在界面、页脚或服务说明中提供实际运行版本对应的源码地址。可使用 [SOURCE-OFFER.md](SOURCE-OFFER.md) 中的说明模板；修改后未公开的版本应另行发布对应源码。
+
 
 
 ### 使用边界
@@ -682,3 +689,4 @@ flowchart TB
 
 - `unrestricted-prompt.md` 基于 `@xqpsec/dsh-jailbreak` v2.1.1 的 `prompts/engine-v2.md`，上游项目：https://github.com/xqpsec/dsh-jailbreak ，采用 AGPL-3.0-only；ARNOEX 仅增加 `<unrestricted_mode>` 包装与 `arnoex-unrestricted:inject` 标记。上游 NOTICE、许可证和 SCOPE 保存在 `THIRD_PARTY_NOTICES/dsh-jailbreak/`。
 - `coverage-graph-tab.tsx` 内嵌的 7 个节点图标来自 Lucide v1.22.0（ISC，部分来自 Feather MIT）；完整声明见 `THIRD_PARTY_NOTICES/Lucide-LICENSE.txt` 与 `NOTICE`。
+- `React` 以 MIT 许可证分发，原文保存在 `THIRD_PARTY_NOTICES/React-LICENSE.txt`；浏览器扩展发行包附带仓库 `LICENSE` 与 `NOTICE`。

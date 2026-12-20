@@ -111,7 +111,7 @@ jobs:
           cd plugins/arnoex-browser-extension
           zip -9 "../../dist/arnoex-browser-extension-${GITHUB_REF_NAME#v}.zip" \
             manifest.json background.js devtools.html devtools.js \
-            panel.html panel.css panel.js normalize.mjs README.md
+            panel.html panel.css panel.js normalize.mjs README.md LICENSE NOTICE
       - uses: actions/upload-artifact@v4
         with:
           name: pkg-browser-extension

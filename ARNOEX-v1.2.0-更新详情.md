@@ -362,10 +362,10 @@ start.bat / start.sh
 
 - 更早一批能力参考/移植自：
   - `BaaRai/ARTEX`：目标闸门、出口节流；
-  - `reArtex`：秘密路径保护；
-  - `Pojun`：证据分级、确定性回归、无增量自动收尾、小程序技能；
-  - `qisha` / `arnoex-ld` / `antifox` / `arnoex-full`：部分技能；
-  - `dsh-purge` / `dsh-purge-community` / `dsh-jailbreak`：提示词注入与拒绝处理思路；
+  - `wufufu770/reArtex`：秘密路径保护；
+  - `chu0119/Pojun`：证据分级、确定性回归、无增量自动收尾、小程序技能；
+  - `Maplisky/qisha` / `ToMmy9-9/artex-ld` / `AntiFox-AI/antifox` / `200210xsb/artex-full`：部分技能；
+  - `mmparko/dsh-purge` / `wutao1752036681/dsh-purge-community` / `xqpsec/dsh-jailbreak`：提示词注入与拒绝处理思路；
   - `AntSword` / `Behinder` / `Godzilla` / `tennc/webshell`：WebShell 协议兼容性参考。
 - 本轮新增的任务模式隔离、9 个标准探针、工具注册表、审计链、检查点、导出校验器、溯源 UI、CYB 鉴权修复、自动更新恢复与默认凭据移除，主要是在当前代码库上本地新增实现，不是从其他 ARTEX fork 直接复制。
 

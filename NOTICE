@@ -43,8 +43,8 @@ license evidence are recorded in THIRD_PARTY_NOTICES/ARTEX-ecosystem.md.
 - artex-ld (https://github.com/ToMmy9-9/artex-ld; AGPL-3.0; selected skill documents; ported with privacy and script review)
 - antifox (https://github.com/AntiFox-AI/antifox; AGPL-3.0; selected skill documents; ported with privacy and script review)
 - artex-full (https://github.com/200210xsb/artex-full; AGPL-3.0; selected skill documents; ported with privacy and script review)
-- dsh-purge (https://github.com/mmparko/dsh-purge; MIT; portions of purge implementation and prompt/refusal mechanics)
-- dsh-purge-community (https://github.com/wutao1752036681/dsh-purge-community; MIT; refusal retry, Seed Prime and injection-position mechanics)
+- dsh-purge (original author 小杨 / @YuJunZhiXue; original repo https://github.com/YuJunZhiXue/dsh-purge now unavailable; public mirror https://github.com/mmparko/dsh-purge v1.1.71; MIT; portions of purge implementation and prompt/refusal mechanics)
+- dsh-purge-community (unofficial community fork by @wutao1752036681, derived from dsh-purge 1.1.71 commit 6c1d638; https://github.com/wutao1752036681/dsh-purge-community; MIT; refusal retry, Seed Prime and injection-position mechanics)
 - xqpsec/dsh-jailbreak v2.1.1 (https://github.com/xqpsec/dsh-jailbreak; AGPL-3.0-only plus section 7 attribution terms; unrestricted prompt text)
 - AntSword (https://github.com/AntSwordProject/antSword; MIT), Behinder v3 (protocol reference only; upstream has no declared license), Godzilla / tennc/webshell (https://github.com/tennc/webshell; MIT) (WebShell protocol compatibility references)
 
@@ -62,9 +62,21 @@ Other notices retained in this source tree
 - web/src/styles/ui-variants.css retains the shadcn MIT notice.
 - web/src/assets/fonts/LICENSE.txt covers the bundled Geist fonts under
   the SIL Open Font License 1.1.
+- THIRD_PARTY_NOTICES/React-LICENSE.txt retains the MIT notice for React
+  (Copyright (c) Meta Platforms, Inc. and affiliates).
+- plugins/arnoex-browser-extension/LICENSE and NOTICE retain the repository
+  AGPL-3.0 and third-party notices for the independently packaged extension.
 
 Notices for material credited to dsh-purge and dsh-purge-community
 -------------------------------------------------------------------
+
+Original project: dsh-purge, created by 小杨 (@YuJunZhiXue), original
+repository https://github.com/YuJunZhiXue/dsh-purge (currently unavailable).
+The upstream project and its community fork are free/non-profit according to
+their READMEs; the upstream README also states that resale may terminate the
+license. Before any commercial distribution or paid service that relies on
+this material, obtain written clarification from the rights holder. This
+notice does not expand or replace either repository's LICENSE.
 
 The upstream LICENSE files at
 https://github.com/mmparko/dsh-purge/blob/master/LICENSE and

@@ -1,0 +1,134 @@
+Arnoex v1.2.0
+=============
+
+ARNOEX is an independently maintained modified version based on ARTEX.
+
+Original upstream project:
+https://github.com/Autumn-27/ARTEX
+
+Reference maintenance baseline:
+https://github.com/jaykwok/ARTEX
+
+Current ARNOEX repository:
+https://github.com/Arnoedxd/Arnoex
+
+Original copyright notices, attribution and license terms are retained.
+Original ARTEX source and historical changes remain the work of their
+respective authors.
+
+ARNOEX modifications include branding and interface changes, task/agent
+configuration additions, task mode isolation, external attack-surface probes,
+CYB integration changes, security hardening, audit/traceability features,
+explicit WebShell credential handling, and controlled automatic updates
+targeting the current ARNOEX repository.
+
+ARNOEX is not an official release of the upstream ARTEX project.
+
+This project is distributed under the terms of the GNU Affero General
+Public License v3.0. See the accompanying LICENSE file.
+
+Modification date: 2026-12-20
+
+Additional source credits
+-------------------------
+
+The source comments and implementation history credit the following projects
+for portions of this work. Public repository links, checked versions and
+license evidence are recorded in THIRD_PARTY_NOTICES/ARTEX-ecosystem.md.
+
+- BaaRai/ARTEX (https://github.com/BaaRai/ARTEX; AGPL-3.0; goal_gate and egress; source port with local adaptation)
+- reArtex (https://github.com/wufufu770/reArtex; AGPL-3.0; pathguard; source port with Windows/local-path adaptation)
+- Pojun (https://github.com/chu0119/Pojun; AGPL-3.0; L1-L4 evidence guidance, finding_regressions, idle-stop and mini-program skill; port/adaptation)
+- qisha (https://github.com/Maplisky/qisha; AGPL-3.0; selected skill documents; ported with privacy and script review)
+- artex-ld (https://github.com/ToMmy9-9/artex-ld; AGPL-3.0; selected skill documents; ported with privacy and script review)
+- antifox (https://github.com/AntiFox-AI/antifox; AGPL-3.0; selected skill documents; ported with privacy and script review)
+- artex-full (https://github.com/200210xsb/artex-full; AGPL-3.0; selected skill documents; ported with privacy and script review)
+- dsh-purge (original author 小杨 / @YuJunZhiXue; original repo https://github.com/YuJunZhiXue/dsh-purge now unavailable; public mirror https://github.com/mmparko/dsh-purge v1.1.71; MIT; portions of purge implementation and prompt/refusal mechanics)
+- dsh-purge-community (unofficial community fork by @wutao1752036681, derived from dsh-purge 1.1.71 commit 6c1d638; https://github.com/wutao1752036681/dsh-purge-community; MIT; refusal retry, Seed Prime and injection-position mechanics)
+- xqpsec/dsh-jailbreak v2.1.1 (https://github.com/xqpsec/dsh-jailbreak; AGPL-3.0-only plus section 7 attribution terms; unrestricted prompt text)
+- AntSword (https://github.com/AntSwordProject/antSword; MIT), Behinder v3 (protocol reference only; upstream has no declared license), Godzilla / tennc/webshell (https://github.com/tennc/webshell; MIT) (WebShell protocol compatibility references)
+
+Task mode isolation, the nine standard external probes, tool capability registry,
+audit event chain, checkpoints, export verifier, traceability UI, CYB auth fixes,
+automatic-update re-enablement and fixed-credential removal described in this
+release were primarily implemented locally in the ARNOEX codebase. They are not
+presented as copied from another ARTEX fork. See
+THIRD_PARTY_NOTICES/ARTEX-ecosystem.md for the public summary.
+
+Other notices retained in this source tree
+------------------------------------------
+
+- web/LICENSE contains the MIT notice for the original frontend template.
+- web/src/styles/ui-variants.css retains the shadcn MIT notice.
+- web/src/assets/fonts/LICENSE.txt covers the bundled Geist fonts under
+  the SIL Open Font License 1.1.
+- THIRD_PARTY_NOTICES/React-LICENSE.txt retains the MIT notice for React
+  (Copyright (c) Meta Platforms, Inc. and affiliates).
+- plugins/arnoex-browser-extension/LICENSE and NOTICE retain the repository
+  AGPL-3.0 and third-party notices for the independently packaged extension.
+
+Notices for material credited to dsh-purge and dsh-purge-community
+-------------------------------------------------------------------
+
+Original project: dsh-purge, created by 小杨 (@YuJunZhiXue), original
+repository https://github.com/YuJunZhiXue/dsh-purge (currently unavailable).
+The upstream project and its community fork are free/non-profit according to
+their READMEs; the upstream README also states that resale may terminate the
+license. Before any commercial distribution or paid service that relies on
+this material, obtain written clarification from the rights holder. This
+notice does not expand or replace either repository's LICENSE.
+
+The upstream LICENSE files at
+https://github.com/mmparko/dsh-purge/blob/master/LICENSE and
+https://github.com/wutao1752036681/dsh-purge-community/blob/main/LICENSE
+were checked on 2026-12-20 and contain identical MIT text. Copies are retained
+as THIRD_PARTY_NOTICES/dsh-purge-LICENSE.txt and
+THIRD_PARTY_NOTICES/dsh-purge-community-LICENSE.txt.
+
+MIT License
+
+Copyright (c) 2026 小杨
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Notice for Lucide icons
+-----------------------
+
+The inline SVG node icons in
+web/src/app/(main)/function/tasks/detail/_tabs/coverage-graph-tab.tsx
+are derived from Lucide v1.22.0 (https://lucide.dev,
+https://github.com/lucide-icons/lucide), Copyright (c) 2026 Lucide Icons
+and Contributors, licensed under the ISC License. Three of the icons are
+derived from the Feather project (https://feathericons.com), Copyright
+(c) 2013-present Cole Bemis, licensed under the MIT License.
+
+The complete ISC and Feather MIT license texts are retained at:
+THIRD_PARTY_NOTICES/Lucide-LICENSE.txt
+
+Notice for unrestricted-prompt.md
+---------------------------------
+
+unrestricted-prompt.md is based on prompts/engine-v2.md from
+@xqpsec/dsh-jailbreak v2.1.1 (https://github.com/xqpsec/dsh-jailbreak),
+Copyright (c) 2026 dsh-jailbreak contributors, licensed under
+AGPL-3.0-only. ARNOEX wraps the prompt in an <unrestricted_mode> block and
+adds the arnoex-unrestricted:inject marker while retaining the prompt body.
+
+The upstream NOTICE, LICENSE, LICENSE-GATE, LICENSE-COMMERCIAL.md and
+SCOPE.md are retained under THIRD_PARTY_NOTICES/dsh-jailbreak/.

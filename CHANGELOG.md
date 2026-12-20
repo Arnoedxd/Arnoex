@@ -5,6 +5,7 @@
 ## [1.2.0] - 2026-12-20
 
 ### 品牌统一为 ARNOEX 与 CYB Bearer 兼容修复
+- 补充第三方许可与发行合规材料：来源表补全原作者、镜像、标签/提交与许可证证据；保留 React MIT 原文；dsh-purge/community 的 MIT 原文分别留存并标注原作者及上游非盈利声明；浏览器扩展发行包附带 `LICENSE`/`NOTICE`；新增 `SOURCE-OFFER.md` 说明 AGPL 网络服务源码提供义务；README 上游项目名对齐真实仓库名。
 - 重写 README 的项目介绍、v1.2.0 更新亮点、相关 ARTEX 生态项目与来源说明；新增 `THIRD_PARTY_NOTICES/ARTEX-ecosystem.md`，明确直接移植、参考重写与本地新增实现的边界。
 - 清理公开发布内容中的内部部署记录（主机 PID、备份文件名、构建路径与逐次发布哈希），并修复 Release 工作流：补全 `## [1.2.0]` 版本段、为 shell 脚本设置可执行位、更新前端 lint 基线。
 - 重新启用内置自动更新：`selfupdate.Repo` 固定为 `Arnoedxd/Arnoex`，恢复 `/api/update/check|apply|rollback|stream`、启动时的 `selfupdate.Bootstrap()` 换装/回滚流程、顶栏更新提示与系统设置「版本与更新」卡片；只接受 `https://github.com/Arnoedxd/Arnoex` 的 GitHub Release，仍校验 HTTPS、GitHub 域名白名单、SHA256SUMS 与启动冒烟。
