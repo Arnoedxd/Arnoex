@@ -72,11 +72,20 @@ Notices for material credited to dsh-purge and dsh-purge-community
 
 Original project: dsh-purge, created by 小杨 (@YuJunZhiXue), original
 repository https://github.com/YuJunZhiXue/dsh-purge (currently unavailable).
-The upstream project and its community fork are free/non-profit according to
-their READMEs; the upstream README also states that resale may terminate the
-license. Before any commercial distribution or paid service that relies on
-this material, obtain written clarification from the rights holder. This
-notice does not expand or replace either repository's LICENSE.
+The mmparko/dsh-purge mirror README retains the original author's free/
+non-profit and no-resale statements; those statements are README text, not the
+body of the MIT LICENSE. The wutao1752036681/dsh-purge-community fork's LICENSE
+and ATTRIBUTION identify MIT and credit the original author, and its README
+reproduces the upstream statements; whether those additional statements bind
+the community fork is not established by the public materials. Before any
+commercial distribution or paid service relying on this material, obtain
+written clarification from the original rights holder. This notice does not
+expand or replace either repository's LICENSE.
+
+The dsh-jailbreak notice and licenses are retained verbatim under
+THIRD_PARTY_NOTICES/dsh-jailbreak/. No separate written confirmation was
+obtained from its author; the applicability of its section 7 additional terms
+to a partial prompt reference remains open pending clarification.
 
 The upstream LICENSE files at
 https://github.com/mmparko/dsh-purge/blob/master/LICENSE and

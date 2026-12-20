@@ -95,7 +95,7 @@ ARTEX 生态中存在多个独立二开与维护分支。ARNOEX 感谢以下项�
 
 ### 其他参考项目
 
-- [`mmparko/dsh-purge`](https://github.com/mmparko/dsh-purge) / [`wutao1752036681/dsh-purge-community`](https://github.com/wutao1752036681/dsh-purge-community)：提供 prompt 注入、拒绝处理、重试与 Seed Prime 思路；原作者为 **小杨（@YuJunZhiXue）**，原项目 `YuJunZhiXue/dsh-purge` 已不可访问，上述公开镜像的 MIT 原文保存在 `THIRD_PARTY_NOTICES/`。其上游 README 还包含“免费/非盈利、转售即终止许可”的声明，商业化前需向权利人澄清；当前开源使用保留原作者署名与声明。
+- [`mmparko/dsh-purge`](https://github.com/mmparko/dsh-purge) / [`wutao1752036681/dsh-purge-community`](https://github.com/wutao1752036681/dsh-purge-community)：提供 prompt 注入、拒绝处理、重试与 Seed Prime 思路；原作者为 **小杨（@YuJunZhiXue）**，原项目 `YuJunZhiXue/dsh-purge` 已不可访问，上述公开镜像的 MIT 原文保存在 `THIRD_PARTY_NOTICES/`。`mmparko` 镜像 README 保留上游原作者的非盈利/不得转售声明；社区 fork 的 LICENSE/ATTRIBUTION 只标注 MIT 与原作者署名，README 转载上游声明。两份仓库的额外声明是否具有独立约束，商业化前应向原作者澄清，不能混为一谈。
 - [xqpsec/dsh-jailbreak](https://github.com/xqpsec/dsh-jailbreak) v2.1.1：提示词正文用于 `unrestricted-prompt.md`；上游 NOTICE、LICENSE、LICENSE-GATE、LICENSE-COMMERCIAL.md 与 SCOPE.md 原样保存在 `THIRD_PARTY_NOTICES/dsh-jailbreak/`。当前使用不涉及 gate 代码，不声称是官方项目。
 - `AntSword`、`Behinder v3`、`Godzilla`、`tennc/webshell`：用于核对 WebShell 预设、协议格式和兼容性矩阵；`php-xor` 明确为 ARNOEX 自定义格式，不冒充 Godzilla 协议。
 - `Lucide`、`Feather`、`shadcn`、`Geist`：前端图标、样式与字体来源，声明见 `NOTICE` 和 `THIRD_PARTY_NOTICES/`。
