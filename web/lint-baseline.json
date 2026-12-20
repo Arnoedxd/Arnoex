@@ -1,1 +1,26 @@
-{}
+{
+  "scripts/arnoex-sample.cjs | lint/correctness/noUndeclaredDependencies | Dependency postcss isn't specified in package.json.": 1,
+  "scripts/arnoex-ui.tsx | lint/a11y/useButtonType | Provide an explicit type prop for the button element.": 5,
+  "scripts/build-arnoex-ui.cjs | lint/correctness/noUndeclaredDependencies | Dependency lightningcss isn't specified in package.json.": 1,
+  "scripts/build-arnoex-ui.cjs | lint/correctness/noUndeclaredDependencies | Dependency next isn't specified in package.json.": 2,
+  "scripts/check-cyb-card.cjs | lint/correctness/noUndeclaredDependencies | Dependency @tailwindcss/postcss isn't specified in package.json.": 1,
+  "scripts/check-cyb-card.cjs | lint/correctness/noUndeclaredDependencies | Dependency next isn't specified in package.json.": 1,
+  "scripts/check-cyb-card.cjs | lint/correctness/noUndeclaredDependencies | Dependency postcss isn't specified in package.json.": 1,
+  "scripts/check-notify-view.cjs | lint/correctness/noUndeclaredDependencies | Dependency @tailwindcss/postcss isn't specified in package.json.": 1,
+  "scripts/check-notify-view.cjs | lint/correctness/noUndeclaredDependencies | Dependency postcss isn't specified in package.json.": 1,
+  "scripts/check-preferences.cjs | lint/correctness/noUndeclaredDependencies | Dependency @tailwindcss/postcss isn't specified in package.json.": 1,
+  "scripts/check-preferences.cjs | lint/correctness/noUndeclaredDependencies | Dependency next isn't specified in package.json.": 2,
+  "scripts/check-preferences.cjs | lint/correctness/noUndeclaredDependencies | Dependency postcss isn't specified in package.json.": 1,
+  "scripts/check-theme-parity.cjs | lint/correctness/noUndeclaredDependencies | Dependency @tailwindcss/postcss isn't specified in package.json.": 1,
+  "scripts/check-theme-parity.cjs | lint/correctness/noUndeclaredDependencies | Dependency postcss isn't specified in package.json.": 1,
+  "scripts/test-layout-controls.mjs | lint/suspicious/noEmptyBlockStatements | Unexpected empty block.": 8,
+  "scripts/test-log-buffer.mjs | lint/style/noParameterAssign | Assigning a function parameter is confusing.": 1,
+  "scripts/test-ui-lifecycle.mjs | lint/suspicious/noEmptyBlockStatements | Unexpected empty block.": 1,
+  "src/app/(main)/function/cyb/page.tsx | lint/nursery/useNullishCoalescing | Use ?? instead of ||.": 2,
+  "src/app/(main)/function/unrestricted/page.tsx | lint/nursery/useNullishCoalescing | Use ?? instead of ||.": 2,
+  "src/app/(main)/system/trace/page.tsx | lint/correctness/useExhaustiveDependencies | This hook does not specify its dependency on bootstrap.": 1,
+  "src/app/(main)/system/trace/page.tsx | lint/correctness/useExhaustiveDependencies | This hook does not specify its dependency on loadGlobalEvents.": 1,
+  "src/app/(main)/system/trace/page.tsx | lint/correctness/useExhaustiveDependencies | This hook does not specify its dependency on requestedTask.": 1,
+  "src/app/(main)/system/trace/page.tsx | lint/correctness/useExhaustiveDependencies | This hook specifies more dependencies than necessary: globalEventType, globalActor, globalStatus, globalSince, globalUntil.": 1,
+  "src/lib/api.ts | lint/nursery/useNullishCoalescing | Use ?? instead of ||.": 1
+}
