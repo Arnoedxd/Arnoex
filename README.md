@@ -97,22 +97,84 @@ ARNOEX_NOISE_PROFILE
 
 ## 架构概览
 
-Go 单体后端提供 API、SSE 与内嵌前端；Eino ADK 运行任务 Agent；SQLite 保存资产图、探索图、任务策略、审计、工具调用 journal 与配置。
+ARNOEX 沿用 ARTEX 的双图与 planner / worker 内核，并吸收了同类二开的目标闸门、出口节流、平台秘密保护、证据分级、确定性回归等能力；在此基础上，ARNOEX 将架构重点放在 **任务域隔离、可验证审计、独立顾问和可恢复执行** 四个方向。整体是 Go 单体后端、内嵌 Vite + React SPA、CloudWeGo Eino ADK Agent 运行时和 SQLite。
 
 ```mermaid
-flowchart LR
-  UI["React / Vite SPA"] --> API["Go net/http API · SSE · 静态前端"]
-  API --> ENG["engine / scheduler"]
-  ENG --> AG["Eino ADK Agents"]
-  AG --> DB["SQLite 双图 / 任务 / 审计 / 配置"]
-  AG -. "ask_advisor" .-> AD["独立顾问模型（可选）"]
-  AG --> CTRL["任务模式 / Guard / ToolResolve"]
-  CTRL --> TOOLS["标准探针 · MCP · skills"]
-  AG --> AUD["审计链 / 检查点 / 导出校验"]
-  AG --> SUP["MITM 代理 · pathguard · egress · CYB · selfupdate"]
+flowchart TB
+  subgraph FE["React / Vite SPA（go:embed 内嵌）"]
+    UI["任务 · 资产 · 覆盖图 · 流量 · 审计溯源 · 无限制工作台 · 顾问 · CYB · 系统配置"]
+  end
+  subgraph SRV["Go server（net/http）"]
+    API["REST API · 会话鉴权 · SSE · 静态前端"]
+    ENG["engine + scheduler"]
+  end
+  subgraph AG["CloudWeGo Eino ADK"]
+    GO["goals 目标拆解"]
+    PL["planner 规划者"]
+    WK["worker ×N"]
+    MA["mainagent 人在环路"]
+    RT["retester · reporter · auto · pentest · chat"]
+    ADX["独立顾问模型（独立 LLM Profile）"]
+  end
+  subgraph CTRL["ARNOEX 控制面"]
+    MODE["tasks.mode：pentest / shell\n不可变模式 + 策略快照"]
+    TR["toolregistry + tool_capabilities\nGuard + ToolResolve 二次过滤"]
+    PR["9 个标准外部探针\n统一 risk_summary"]
+    AUD["audit_events SHA-256 链\nHMAC 检查点 + arnoex-verify"]
+    REC["tool journal + 恢复对账\nfinding_regressions + retester"]
+  end
+  subgraph DB["SQLite"]
+    G["探索图 + 资产图"]
+    O["任务 / 策略 / 审计 / WebShell\n回归复测 / 配置 / 其他业务表"]
+  end
+  subgraph SUP["支撑层"]
+    S["MITM 代理 · pathguard · egress · purge\nMCP / skills / memory · CYB · selfupdate"]
+  end
+
+  UI --> API --> ENG
+  ENG --> PL
+  ENG --> WK
+  ENG --> GO
+  API --> MA
+  API --> RT
+  PL --> G
+  WK --> G
+  MA --> G
+  GO --> G
+  PL -.->|ask_advisor| ADX
+  WK -.->|ask_advisor| ADX
+  MA -.->|ask_advisor| ADX
+  PL --> MODE
+  WK --> TR
+  PL --> TR
+  MA --> TR
+  TR --> PR
+  PL --> AUD
+  WK --> AUD
+  API --> AUD
+  WK --> REC
+  AUD --> O
+  REC --> O
+  G --> O
+  WK --> S
+  PL -.-> S
+  MA -.-> S
 ```
 
-详细分层、顾问模型、任务模式、双图、生命周期与 worker 过程交换见 [docs/architecture.md](docs/architecture.md)。
+### ARNOEX 的设计重点
+
+| 设计 | ARNOEX 的做法 | 带来的能力 |
+|---|---|---|
+| **双图 + 过程回看** | `exploration_nodes` 保存 goal / intent / fact / finding / hint 血缘；资产以共享真值库存在；worker 可调用 `search_all_worker_traces` / `get_worker_trace`，planner / mainagent 可列 work 索引 | 探索方向、事实、漏洞与资产互相可追溯；不重复已有工作 |
+| **任务模式防火墙** | `tasks.mode` 区分 `pentest` / `shell`，创建后不可原地修改；`task_policy_snapshots` 固定策略；`toolregistry` + `tool_capabilities` 决定可选性，Guard 与 ToolResolve 再做最终过滤 | 常规外部任务不挂载内网 / WebShell / 隧道能力，无限制能力只在独立任务域开放 |
+| **独立顾问模型** | `ask_advisor` 以独立 LLM Profile 调用；支持 `general` / `defensive` 模板；每次 run 最多 3 次；服务端构造脱敏、截断的只读态势摘要 | 目标任务卡住或存在多个方向时获得第二意见，顾问不执行工具、不修改图 |
+| **标准外部探针** | 9 个探针由 `toolregistry` 单点注册，只在 `pentest` 任务挂载；输出统一 `risk_summary` | 把 WAF、SSRF、SQLi、JWT、GraphQL、CORS、重定向、OAuth、登录检查变成有界、可复核的候选信号 |
+| **可验证审计** | `audit_events` 哈希链记录任务模式、actor、tool、status；`audit_checkpoints` 用 HMAC 签名链头和计数；ZIP 导出带 `SHA256SUMS` 与验证脚本 | 审计记录可离线校验，检查点可防止截断或静默改写 |
+| **可恢复执行** | `task_tool_journal` 记录工具调用的副作用与结果状态；中断后只读工作可回退，结果未知的副作用进入人工对账；`finding_regressions` 保存确定性回归 spec | 重启后不会盲目重放未知副作用；漏洞结论可复测，不把“不可达”当成“已修复” |
+| **隔离的无限制工作台** | `purge`、WebShell 工作台、显式密码/密钥、压缩加密载荷与 PTY `shell_*` 工具只在 `shell` 任务提供 | 内网 / 后渗透能力有明确任务边界，常规任务和自动流程不会被其污染 |
+| **集成与运维** | CYB / CyberStrikeAI、ScopeSentry 资产同步、MCP / skills / memory、`selfupdate` 自动更新；`pathguard`、`egress`、`enrich` 作为支撑 | 能接入真实工作流，同时对平台秘密、噪声、任务恢复和发布回滚有显式控制 |
+
+详细的分层图、任务生命周期、顾问配置、worker 过程交换和 planner todolist 说明见 [docs/architecture.md](docs/architecture.md)。
 
 ## 相关项目与参考
 

@@ -1,6 +1,15 @@
-# 系统技术架构
+# ARNOEX 系统技术架构
 
 ARNOEX 使用 Go 单体后端、内嵌的 Vite + React SPA 前端和 SQLite。Agent 运行在 CloudWeGo Eino ADK 上。SQLite 保存资产图、探索图、任务策略、工具调用 journal、审计链、WebShell 记录、回归/复测记录以及业务配置。
+
+ARNOEX 在 ARTEX 双图与 planner / worker 闭环之上，重点强化四条主线：
+
+- **任务域隔离**：`pentest` 与 `shell` 通过不可变模式、策略快照、工具注册表和最终 ToolResolve 多层隔离；
+- **可验证审计**：SHA-256 审计事件链、HMAC 签名检查点、CSV/JSON/ZIP 导出、离线校验器与 `/system/trace`；
+- **独立第二意见**：`ask_advisor` 连接独立 LLM Profile，支持 general / defensive 模板，不执行工具、不修改任务；
+- **可恢复执行**：工具调用 journal、恢复对账、finding 确定性回归、复测和报告 Agent。
+
+详细分层、Agent 角色和生命周期见下文。
 
 ### 总体分层
 
