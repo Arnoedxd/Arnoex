@@ -4,162 +4,35 @@
 
 ## [1.2.0] - 2026-12-20
 
-### 品牌统一为 ARNOEX 与 CYB Bearer 兼容修复
-- 补充第三方许可与发行合规材料：来源表补全原作者、镜像、标签/提交与许可证证据；保留 React MIT 原文；dsh-purge/community 的 MIT 原文分别留存并标注原作者及上游非盈利声明；浏览器扩展发行包附带 `LICENSE`/`NOTICE`；新增 `SOURCE-OFFER.md` 说明 AGPL 网络服务源码提供义务；README 上游项目名对齐真实仓库名。
-- 重写 README 的项目介绍、v1.2.0 更新亮点、相关 ARTEX 生态项目与来源说明；新增 `THIRD_PARTY_NOTICES/ARTEX-ecosystem.md`，明确直接移植、参考重写与本地新增实现的边界。
-- 清理公开发布内容中的内部部署记录（主机 PID、备份文件名、构建路径与逐次发布哈希），并修复 Release 工作流：补全 `## [1.2.0]` 版本段、为 shell 脚本设置可执行位、更新前端 lint 基线。
-- 重新启用内置自动更新：`selfupdate.Repo` 固定为 `Arnoedxd/Arnoex`，恢复 `/api/update/check|apply|rollback|stream`、启动时的 `selfupdate.Bootstrap()` 换装/回滚流程、顶栏更新提示与系统设置「版本与更新」卡片；只接受 `https://github.com/Arnoedxd/Arnoex` 的 GitHub Release，仍校验 HTTPS、GitHub 域名白名单、SHA256SUMS 与启动冒烟。
-- 展示品牌统一为 ARNOEX：入口改为 `cmd/arnoex`，启动脚本/插件/默认数据库/环境变量/前端标题/文档统一为 ARNOEX / arnoex / Arnoex；历史备份文件同步改名。Go module 导入路径为 `github.com/Arnoedxd/Arnoex`，所有 Go 自引用 import 与 `go.mod` 一致。上游 ARTEX 项目、维护基线 `jaykwok/ARTEX`、历史链接和第三方署名（如 `reArtex`、`BaaRai/ARTEX`）保留原归属，不参与品牌替换。
-- 修复 finding 身份迁移在校验品牌归一后误删 `finding_seq:ARNOEX` 的问题：改为基于 `-F-` 后缀的通用前缀重写，并仅清理未知的 `finding_seq:*` 键。
-- 修复 CYB 鉴权覆盖：`loadCybConfig` 不再把已保存的 `auth_type=bearer` 强制改成 `api_key` + `X-MCP-Token`；显式 api_key token 亦不会被 `mcp_servers.env` 覆盖；未显式设置时支持从 `mcp_servers.env.Authorization: Bearer ...` 引导。新增 `docs/cyb-auth.md` 与对应单元测试。
-- 完成旧版 v1.1.42 到 v1.2.0 的升级验证：`arnoex.exe`、schema v18、`data/arnoex.sqlite` 命名与 SQLite 数据目录初始化通过；任务、findings 来源计数与 finding 序号一致性检查通过；`purge` 在 Windows 零耗时场景下记录 1ns 下限，测试通过。
-- 移除 WebShell 生成器的固定默认凭据：删除 `webshell.DefaultKey`、后端空 key 回退、前端自动填充，并取消 `Password` 为空时回退固定密码/参数；生成 `xor` / `behinder` 负载必须由调用方显式提供密钥（可由连接密码的 md5 前 16 位得到），所有预设均必须显式提供密码/参数名。前端包版本同步为 `1.2.0`。
+### 新增
 
-### 模式隔离、外部攻击面增强与可溯源审计台账（P0）
-- 新增 `server/standard_attack_tools.go`：常规任务（pentest）挂载外部攻击面验证工具 `waf_probe`，对单个授权 URL 的基线请求做有上限的编码/大小写/注释/请求头/JSON 变体差分，输出拦截信号和 `bypass_signal`；不包含内网/WebShell/隧道能力。
-- 新增常规任务工具 `ssrf_probe`（`server/ssrf_probe.go`）：对授权端点 URL 参数做受限回环/云元数据/私网目标差分验证，输出响应差异和特征词信号；所有请求只发往授权端点，次数受 `max_targets` 限制。
-- 强化任务模式提示词：常规任务明确排除内网、域、横向、隧道与持久化会话，同时要求外部漏洞验证做到可复现闭环；无限制任务（shell）接收内网/后渗透能力域。
-- 服务端模式门控：`agentsForTask` 仅给无限制任务挂载 `shellTaskTools`，常规任务只挂载标准攻击工具；`Guard.SetTaskMode` 在常规模式拒绝 `webshell_*`/`intranet_*`/`tunnel_*` 等内网命名空间。
-- `seedToolsAndResolver` 在最终工具解析点按任务模式再次过滤内网命名空间（包括 extra/MCP/custom 注入路径），常规任务不会保留 `webshell_*` 等内网域工具。
-- 新表 `audit_events`（schema v14）：全局追加写 SHA-256 链，记录任务创建、工具调用开始/结束、Finding 登记、证据绑定和启动恢复事件；支持 `/api/tasks/{id}/audit`、`/api/tasks/{id}/trace`、`/api/audit/verify`、`/api/security/mode-policy`。
-- 新增 `/api/tasks/{id}/export`：输出带 `manifest.sha256` 的 JSON 溯源包；新增 `docs/traceability-api.md` 记录 API 字段与示例。
-- `task_tool_journal` 扩展至 Planner/MainAgent 工具调用，并同时写入审计事件；trace 接口返回任务元数据、模式策略、审计事件、工具 journal 与链校验结果。
-- 新增签名审计检查点（schema v15 `audit_checkpoints`）：独立 HMAC key（`keyDir/audit.key`），`POST /api/audit/checkpoint` 仅在当前审计链校验通过后签发检查点并追加 `audit.checkpoint.created` 事件；`GET /api/audit/checkpoints` 与 `POST /api/audit/checkpoints/verify` 支持列表和验签；trace/export 同步携带检查点。
-- 补齐审批、复测和报告事件：`CreateInterceptPending`/`CreateDecidedIntercept` 写入 `approval.requested`/`approval.auto_decided`，人工/超时审批写入 `approval.decided`；复测写入 `finding.retest.started`/`finding.retest.result`/`finding.retest.finished`；报告更新写入 `finding.report.updated`。
-- 新增工具能力注册表（schema v16 `tool_capabilities`）：`GET/PUT /api/security/tool-capabilities` 可为 MCP/自定义工具标注 `required_mode`（any/pentest/shell）；`seedToolsAndResolver` 在最终工具解析时强制比对任务模式并丢弃不匹配工具，更新写入 `security.tool_capability.updated` 审计事件。
-- 新增全账本导出 `GET /api/audit/export`（`arnoex-audit-ledger-export/v1`，包含全部事件、签名检查点与 manifest.sha256）及独立校验器 `internal/auditverify` + CLI `cmd/arnoex-verify`：支持 manifest、完整哈希链、检查点锚点/计数和可选 HMAC 验签。
-- 常规任务新增 `http_login_check`（`server/http_login_check.go`）：对外部授权登录接口做最多 5 组凭据的有界验证，必须提供成功状态码或成功关键词判据；识别失败/锁定/限速关键词，命中成功或锁定即停止，默认 300ms 间隔，输出不回显密码。
-- 新增前端「系统 → 审计溯源」页面（`web/src/app/(main)/system/trace/page.tsx`）：任务选择、审计事件展开、工具日志、检查点创建/验签、审计链校验、任务溯源包与全量账本导出、模式策略与工具能力分类管理；侧边栏与路由已接入 `/system/trace`。
-- 数据库 schema v17 增加 `tasks.mode` 不可变触发器：任务创建后禁止原地修改模式（standard ↔ unrestricted 需要新建任务与新的审计链），并以 `TestTaskModeCannotBeChangedInPlace` 验证。
-- `/api/tasks/{id}/audit` 支持 `event_type` 与 `tool` 精确过滤；审计溯源页面新增事件过滤输入框。
-- 新增 schema v18 `task_policy_snapshots`：创建任务同事务固化 `policy_version`/mode/内外网能力标记，触发器禁止更新；新增 `GET /api/tasks/{id}/policy`，并在 trace/export 中返回 `policy_snapshot`。
-- 为历史任务增加幂等策略快照回填（`BackfillTaskPolicySnapshots`）：启动打开数据库时补齐缺失快照，不覆盖已有行；任务详情页新增「审计」按钮，直达 `/system/trace?task=<id>`。
-- 新增 `GET /api/audit/export.zip`：打包 `audit-export.json` + 离线校验 README，前端审计溯源页新增「导出全量账本 ZIP」按钮；`arnoex-verify` 可直接校验包内 JSON。
-- 常规任务新增 `sqli_probe`（`server/sqli_probe.go`）：对单个外部授权 URL 参数发送基线与最多 8 个单引号/双引号/布尔/注释探针，比较状态码、长度、哈希、SQL 错误标记及布尔真假差异，输出候选信号；仅常规模式挂载，不包含数据提取或内网能力。
-- `sqli_probe` 支持 POST `content_type=json`（`application/json` 请求体），并保留 form 模式；新增 `TestSQLiProbeJSONPostBody`。
-- 任务详情页新增内嵌「审计」标签（`_tabs/audit-tab.tsx`）：直接查看任务 trace、事件详情、链状态、检查点，支持刷新/校验链/创建与校验检查点/导出溯源包，并可跳转完整审计页。
-- 全账本 ZIP 增加 `verify.ps1` / `verify.sh` 离线校验包装脚本，README 说明仓库根目录与密钥文件参数。
-- `sqli_probe` 新增 `inject_in` 注入位置：`query` / `form` / `json` / `cookie` / `header`；新增 header/cookie 注入测试。
-- 常规任务新增 `jwt_probe`（`server/jwt_probe.go`）：对给定 JWT 构造 alg=none（空签名/保留签名）、去签名、签名翻转、可选声明篡改变体，通过 header/cookie/query 发送并与原 token、匿名响应对比，输出 accepted_like_original 信号；不回显 token 原文，仅常规模式挂载。
-- 审计 ZIP 新增 `SHA256SUMS` 文件，列出 `audit-export.json`、`README.txt`、`verify.ps1`、`verify.sh` 的 SHA-256；测试校验 `audit-export.json` 哈希行。
-- `sqli_probe` 新增 `json_path`：`inject_in=json` 时按点路径写入嵌套字段（如 `user.id`），并新增 `TestSQLiProbeNestedJSONPath`。
-- ZIP 内的 `verify.ps1` / `verify.sh` 在调用校验器前自动核对 `SHA256SUMS`：PowerShell 用 `Get-FileHash`，POSIX shell 依次使用 `sha256sum` / `shasum`，缺失工具返回退出码 2。
-- `jwt_probe` 增加 `kid_traversal_none`（alg=none + kid ../../../../dev/null）与 `jku_injected`（jku 指向 example.invalid JWKS）两个变体，测试校验 kid 变体 accepted_like_original 标记。
-- 常规任务新增 `graphql_probe`（`server/graphql_probe.go`）：向外部 GraphQL 端点发送只读 `{ __typename }` 与带类型的 `__schema` introspection 查询，报告状态、哈希、`introspection_exposed` 和 `type_count`；不执行 mutation。
-- 启动时 `SeedBuiltinToolCapabilities` 为 `waf_probe`/`ssrf_probe`/`http_login_check`/`sqli_probe`/`jwt_probe`/`graphql_probe` 写入 `required_mode=pentest` 能力分类，防止被注入无限制任务。
-- 常规任务新增 `cors_probe`（`server/cors_probe.go`）：发送带 Origin 的 GET 与 OPTIONS 预检，读取 ACAO/ACAC/ACAM/ACAH/Vary，报告反射 Origin、通配符及 credentials 组合信号；能力种子列表同步加入 `cors_probe`。
-- 常规任务新增 `open_redirect_probe`（`server/open_redirect_probe.go`）：对重定向参数注入基线 /、绝对攻击者 URL、协议相对 // 和 URL 编码形式，不跟随重定向，比较 Location 解析主机与正文中的攻击者主机信号；能力种子列表同步加入。
-- 新增 `internal/toolregistry` 作为标准攻击工具单一来源：server 挂载顺序、能力种子、测试全部读取同一 `StandardAttackTools` 列表，消除重复名单。
-- 常规任务提示词改为从 `toolregistry.Names()` 动态生成标准工具清单；新增注册工具会自动出现在提示词中，任务模式测试逐个校验所有已注册工具名称。
-- `GET /api/security/tool-capabilities` 现在同时返回 `standard_tools`（来自 toolregistry 的名称/域/required_mode/描述）；前端审计溯源页「模式与能力」页签展示已注册标准攻击工具列表。
-- toolregistry 增加 `Category` / `RiskLevel` / `DefaultEnabled` 元数据，并新增元数据完整性测试；能力接口与前端标准工具卡片同步展示 category 与 risk_level。
-- 常规任务新增 `oauth_probe`（`server/oauth_probe.go`）：构造 OAuth authorize 请求并测试 direct / 追加查询参数两种 attacker redirect_uri，不跟随跳转，比较 Location 主机与响应正文信号；自动进入能力种子、提示词与标准工具展示（共 9 个）。
-- 能力注册表支持 `required_mode=disabled`（别名 disable/off/none/false）：ToolResolve 对所有任务模式剔除该工具；前端选择器新增 disabled（禁用）；新增 `TestDisabledStandardToolIsFilteredFromAllModes`。
-- `auditverify` 对事件 payload 做 JSON 紧凑规范化后再计算 manifest 与 payload_sha256，因此缩进/格式化后的导出包仍可离线验签；新增 pretty JSON 验签断言。
-- 9 个标准攻击工具输出统一增加 `risk_summary`：`signal`、`suggested_severity`、`reasons`、`manual_review_required`、`next_action`，由 `probeRiskSummary` 生成；新增结构测试。
-- 常规任务提示词与报告撰写Agent提示词接入 `risk_summary` 指引：按 signal/severity/reasons/next_action 排定复核优先级，但禁止把单一 signal 当作已确认漏洞；任务模式测试新增风险摘要断言。
-- `cmd/arnoex-verify` 支持直接读取 `audit-export.zip`：先核对 `SHA256SUMS` 中每个成员，再校验内层 `audit-export.json`；新增 `VerifyZip` 与测试，报告新增 `zip_checksums_ok`。
-- `GET /api/security/tool-capabilities` 的 `standard_tools` 现在合并数据库覆写状态，返回 effective `required_mode`、`effective_enabled`、`default_required_mode` 与有效 note；前端标准工具卡片对禁用工具显示「已禁用」徽标。
-- 新增 `TestAuditChainConcurrentAppends`（16 并发写审计链后全链校验通过）；GPT6.3 子代理生成 `docs/standard-tools.md` 标准工具开发参考。
-- 新增 `TestAuditExportPowerShellScriptExecution` / `TestAuditExportShellScriptExecution`，真实解压导出 ZIP 并执行 `verify.ps1` / `verify.sh`（含 SHA256SUMS 自检与 `go run` 校验器）；修复 `verify.ps1` 多余 `--` 导致校验器把参数当位置参数而报 usage 的问题。
-- 新增前端 `web/src/lib/trace-format.ts`（`shortHash` / `matchesAuditEvent`）并接入完整审计页与任务内嵌审计标签；新增 `web/tests/trace-format.test.ts` 3 项测试，前端测试总数 21。
-- `http_login_check` 新增 `content_type=form|json`，POST JSON 登录接口按对象字段发送凭据；输出包含 content_type，新增 `TestHTTPLoginCheckJSONPost`。
-- `auditverify.VerifyZip` 增加严格成员覆盖检查：ZIP 内除 `SHA256SUMS` 外的所有文件都必须被清单列出，否则返回 `SHA256SUMS missing entry: <name>`；新增未列文件测试。
-- 补齐 `TestNormalizeToolRequiredMode`（覆盖 any/pentest/shell/disabled 所有别名与非法值）与 `docs/risk-summary.md` 风险摘要字段说明。
-- 完成隔离实例上的前端浏览器冒烟测试：`-tags embedui` 临时构建 + `ARNOEX_DB_PATH` 独立 SQLite，Playwright 验证 `/system/trace?task=1` 加载任务、检查点页签与「创建签名检查点」操作、任务详情内嵌审计标签；无控制台错误。
-- 审计溯源页支持加载更多审计事件：首屏读取 `/trace` 的 200 条后，如满页显示「加载更多」，按 `after=<最后事件 id>&limit=200` 调用 `/api/tasks/{id}/audit` 追加去重；显示已加载数量。
-- 新增可重复执行的前端 E2E 冒烟脚本 `scripts/e2e_trace_smoke.py`：临时目录独立 `ARNOEX_DB_PATH`/`ARNOEX_CONFIG`，启动嵌入 UI 二进制，Playwright 验证审计页、检查点创建与任务详情内嵌标签并输出 JSON；已实测通过。
-- GPT6.3 子代理 `gpt6-summary-tests-2` 生成并验证 `server/probe_summary_extra_test.go`（3 项风险摘要边界测试）；主线复核后测试全部通过。
-- E2E 冒烟脚本扩展到「模式与能力」页签：验证已注册标准工具列表含 `oauth_probe`，通过 API 将 `waf_probe` 设为 disabled 后刷新页面断言出现「已禁用」，再恢复为 pentest；实测通过且无控制台错误。
-- `/api/audit/checkpoints` 新增 `after` 游标分页与 `next_after` 响应字段；审计溯源页检查点列表新增「加载更多检查点」并按 id 去重追加。
-- 审计溯源页新增事件类型快捷筛选标签（从当前已加载事件动态汇总 event_type），点击切换该类型或恢复全部；保留原有文本筛选。
-- E2E 冒烟脚本新增检查点分页与事件类型快捷筛选断言：通过 API 创建 55 个检查点，断言首屏 50 条后出现并点击「加载更多检查点」，全部加载后按钮消失；断言 `task.created` 快捷标签存在并可恢复全部事件；实测通过。
-- 审计溯源页检查点列表新增文本筛选输入框，按 id、时间、head_hash、key_id、signature、last_event_id、event_count 过滤，显示匹配数量；无匹配时显示空状态提示。
-- 审计溯源页筛选条件同步到 URL query：`event_filter`、`cp_filter`，切换任务时同步 `task` 参数并保留筛选；支持刷新/分享后恢复筛选状态。
-- `/api/tasks/{id}/audit` 新增 `since` / `until`（RFC3339）时间范围过滤；前端审计事件区新增 datetime-local 起止时间输入并同步 URL 参数 `event_since` / `event_until`，客户端按事件时间筛选。
-- 审计溯源页检查点区新增 datetime-local 起止时间筛选并同步 URL 参数 `cp_since` / `cp_until`；E2E 增加检查点文本过滤空状态与 `cp_filter` URL 同步断言。
-- `/api/audit/checkpoints` 新增 `since` / `until`（RFC3339）时间范围过滤；新增分页+时间范围+非法时间 400 测试。
-- GPT6.3 子代理 `gpt6-trace-format-tests` 生成并验证 `web/tests/trace-format-extra.test.ts`（4 项边界测试），前端测试总数增至 25，全部通过。
-- E2E 冒烟脚本新增事件/检查点 datetime-local 时间筛选断言：future 时间触发空状态、URL 同步 event_since/cp_since，清空后恢复；扩展输出字段。
-- GPT6.3 子代理 `gpt6-quickstart-doc-2` 生成 `docs/audit-export-quickstart.md`：说明 ZIP 成员、离线校验器构建/直接校验、带 key 与不带 key 用法、SHA256SUMS/ZIP 校验区别及退出码 0/1/2。
-- `/api/audit/verify` 与 `/api/audit/checkpoints/verify` 现在分别写入 `audit.chain.verified`、`audit.checkpoints.verified` 审计事件（status=ok/failed，含 verified/events/broken_at_id/reason/chain 摘要）；新增检查点验签与链校验事件断言。
-- 新增 `GET /api/audit/events` 全局审计事件游标分页接口，支持 `after` / `limit` / `task_id` / `event_type` / `tool` 过滤并返回 `next_after`；新增过滤与非法 task_id 400 测试。
-- 审计溯源页新增「全局事件」页签：调用 `/api/audit/events` 加载全局事件，支持文本筛选、刷新与加载更多，详情展示 task_id/status/hash/payload；E2E 增加全局事件页签断言。
-- `GET /api/audit/events` 增加 `actor`、`status` 精确过滤；前端 `matchesAuditEvent` 纳入 `task_id` 字段匹配，并扩展单元测试。
-- 新增 `GET /api/audit/events.csv`：按 task_id/event_type/tool/actor/status 过滤导出全局审计事件 CSV（上限 10,000 行）；新增 CSV 导出测试。
-- 全局事件页签筛选条件同步 URL 参数 `global_filter`；`updateFilters` 统一维护 task / event_filter / cp_filter / event_since / event_until / cp_since / cp_until / global_filter。
-- GPT6.3 子代理 `gpt6-events-api-doc` 生成 `docs/audit-events-api.md`：覆盖 `/api/audit/events` 与 `/api/audit/events.csv` 的 7 个参数、JSON 字段、15 列 CSV、10,000 行上限与 curl 示例。
-- E2E 冒烟增加全局事件页签筛选 URL 同步断言：填入 `audit.checkpoint.created` 后 URL 含 `global_filter=...`，清除后参数移除；实测通过。
-- 全局事件页签增加 `event_type` / `actor` / `status` 精确过滤输入（URL `g_event_type` / `g_actor` / `g_status`），改值后重新请求 `/api/audit/events`；「导出全局事件 CSV」携带当前精确过滤参数。
-- E2E 冒烟新增全局事件精确 `event_type` 过滤 URL 同步断言，并通过浏览器下载校验 `arnoex-audit-events.csv` 文件名与过滤后内容。
-- E2E 冒烟新增刷新后从 URL 恢复全局事件精确过滤的断言：刷新页面、切回全局事件页签，输入框仍为 `audit.checkpoint.created` 且 URL 保留 `g_event_type`。
-- GPT6.3 子代理 `gpt6-audit-ui-filters-doc` 生成 `docs/audit-ui-filters.md`：覆盖 11 个 URL 参数、5 个页签、文本/时间过滤规则与三类列表的游标分页行为。
-- 修复全账本导出与检查点验签只读取前 200 个检查点的问题：新增 `allAuditCheckpoints` 分页遍历，导出最多 10,000 个、验签最多 50,000 个；新增 205 个检查点分页覆盖测试。
-- `/api/tasks/{id}/audit` 新增 `actor` 与 `status` 精确过滤，响应 `filters` 同步返回；新增 actor/status 过滤测试。
-- GPT6.3 子代理 `gpt6-manifest-tests` 生成并验证 `internal/auditverify/verify_manifest_test.go`：测试 ManifestSHA256 确定性及 exportedAt / EventType / EventCount 变更敏感性。
-- 新增 `GET /api/tasks/{id}/audit.csv` 任务审计事件 CSV 导出；审计事件区新增「导出任务事件 CSV」按钮；E2E 增加任务 CSV 下载内容断言。
-- 常规任务提示词补充运行时工具挂载声明：提示词清单为注册表全集，实际挂载以 ToolResolve 为准，disabled 工具不提供。
-- `GET /api/audit/events` 与 `GET /api/audit/events.csv` 新增 `since` / `until`（RFC3339）时间范围过滤；新增范围、未来区间和非法时间 400 测试。
-- GPT6.3 子代理 `gpt6-tool-lifecycle-doc` 生成 `docs/tool-lifecycle.md`：说明工具注册表、启动能力种子、解析器过滤、pentest-only 挂载与通过 API 禁用工具的流程。
-- 全局事件页签新增 datetime-local 起止时间筛选（URL `g_since` / `g_until`），加载与 CSV 导出时将本地时间转为 RFC3339 UTC 传参给 `since` / `until`；改值触发重新加载。
-- E2E 冒烟新增全局事件时间筛选断言：未来时间触发「暂无全局事件」空状态、URL 同步 `g_since`，清空后恢复事件列表。
-- E2E 冒烟新增全局事件 CSV 时间过滤断言：在 2030 年未来时间筛选下下载 CSV，验证仅返回表头行（无数据行），证明 `since` 传递到导出接口。
-- E2E 冒烟新增全局事件时间筛选刷新恢复断言：刷新后切回全局事件页签，起点时间输入仍为 2030-01-01T00:00 且保持空状态，URL 保留 `g_since`。
-- GPT6.3 子代理 `gpt6-csv-quickstart` 生成 `docs/audit-events-csv-quickstart.md`：覆盖全局/任务 CSV 接口、过滤参数含 since/until、10,000 行上限、15 列顺序与 curl 示例。
+- 任务模式隔离：常规 `pentest` 任务聚焦外部攻击面，无限制 `shell` 任务支持内网、后渗透与 WebShell 能力域；新增 `tasks.mode` 不可变模式、`task_policy_snapshots` 和 `/function/unrestricted` 工作台。
+- 标准外部探针：新增 `waf_probe`、`ssrf_probe`、`http_login_check`、`sqli_probe`、`jwt_probe`、`graphql_probe`、`cors_probe`、`open_redirect_probe`、`oauth_probe`，统一输出 `risk_summary`。
+- 独立顾问模型：支持 `general` / `defensive` 模板、独立 LLM Profile、`ask_advisor` 工具（planner / worker / mainagent 每次 run 最多 3 次）、态势摘要脱敏及 `/api/advisor/config`、`/api/advisor/test`。
+- 审计与溯源：新增 SHA-256 `audit_events` 链、HMAC 签名 `audit_checkpoints`、任务/全局事件查询、CSV/JSON/ZIP 导出、独立校验器 `arnoex-verify` 与 `/system/trace` 前端。
+- 恢复与回归：新增 `task_tool_journal`、恢复对账 API、`finding_regressions` 确定性回归、漏洞复测 Agent（`retester`）和 finding 触发报告 Agent（`reporter`）。
+- 平台集成：CYB Bearer / MCP bootstrap 鉴权修复、ScopeSentry 资产同步、MCP / skills / memory、基础 MCP Server 与前端工具链更新。
 
-### v1.1.6 WebShell 兼容性审计与预设元数据修正
-- 参考 AntSword 源码（PHP base64 encoder / JSP class 模板 / ASP eval 包装 / ASPX Assembly）、Behinder v3 PHP 标准壳与 `Crypt.EncryptForPhp`/`Utils.getData` 字节码、Godzilla PHP_XOR_BASE64/RAW 样例壳，确认：`php-behinder` 与官方 Behinder v3 协议真正互通（AES-128-CBC 零 IV PKCS#7、base64 请求体、`assert|` 前缀；密钥=md5(密码)[:16]）；`php-eval`/`antsword-php` 是纯 eval 壳，兼容菜刀/蚁剑 eval 型（AntSword 默认包装请求实测通过）；`php-xor` 是 ARNOEX 自定义简化 XOR 壳，**不兼容原版 Godzilla**（其使用 `$_SESSION['payload']` + `getBasicsInfo` + `run($data)` 动态协议）；`jsp-cmd`/`asp-cmd`/`aspx-cmd` 只是 ARNOEX cmd/raw 自用直连壳，不兼容 AntSword/菜刀默认 JSP/ASP/ASPX。
-- `webshell/generate.go`：修正 `php-xor`、`jsp-cmd`、`asp-cmd`、`aspx-cmd`、`php-base64`、`php-gzinflate` 的 Tool/名称/描述；补充 Behinder 密钥说明；新增 `KeyFromPassword(password)=md5(password)[:16]`。
-- `webshell/php_runtime_test.go`：新增真实 PHP 8.4 服务器集成测试（6 个 PHP 预设 + AntSword base64 自解码包装请求 + KeyFromPassword）；一次性验证 ARNOEX Client 对官方 `Behinder/shell.php` Ping + Exec("id") 成功（`uid=1000(kali)`）。
-- `web/src/app/(main)/function/unrestricted/page.tsx`：生成弹窗增加 Behinder 密钥提示与「php-xor 不兼容原版 Godzilla」提示。
-- 文档：新增 `docs/webshell兼容性.md`（原理、矩阵、测试、仍未实现项）。
-- 验证：WebShell 生成、协议与真实 PHP 集成测试通过。
+### 改进
 
-### v1.1.5 Durable task recovery（工具调用持久化 journal + 恢复对账）
-- 新表 `task_tool_journal`（schema v6）：记录每次 worker 工具调用（task_id/intent_id/run_id/call_id/tool_name/args_hash/args_preview/output_preview/side_effect/status/is_error/worker/started_at/finished_at/recovered_at）；状态 started→completed/failed/interrupted，恢复可转 unknown/abandoned/reconciled。
-- 中间件：`internal/einoruntime/middleware/journal.go` 新增 `ToolJournalMiddleware` + `ToolJournalRecorder` 接口；`runner.Options.ToolJournal` 挂在 Guard 内层；`agent/worker.go` 为每次 execute 生成 run_id 并创建 `db.ToolJournalRecorder`（独立 5s 背景 context，取消不丢记录）。
-- `db.ToolMayHaveSideEffects`：只读工具白名单（Read/Glob/Grep/list_*/get_*/search_*/graph_overview 等）→ false；Bash/Write/Edit/mcp__*/recipe__*/Agent/图谱写工具/未知 → true。
-- 启动恢复：`server.recoverInterruptedTask` 替换裸 `ResetRunningIntents`；审批挂起保留；最新 run 有副作用调用（started/completed/failed）→ started 行 unknown、意图 blocked(reason=recovery_needs_reconcile)、写 recovery 活动、不自动重跑；只读/无 journal → 自动回 open 重领，未完成只读行 abandoned。
-- 对账 API：`GET /api/recovery/summary`、`POST /api/recovery/intents/{id}/reconcile` → 标行 reconciled、ReopenIntent（blocked→open）并唤醒 planner/worker，写 recovery 活动。
-- 测试：`db/tool_journal_test.go`、`internal/einoruntime/middleware/journal_test.go`、`server/recovery_test.go`；Kali `go test ./... -count=1` 全通过；临时库 mock LLM 运行时端到端验证：实际 worker `list_assets` 调用落 journal；模拟崩溃注入 Bash started 行后重启 → blocked_intents=1/unresolved=1 → reconcile 200 reopened=true → 行 reconciled、意图 open、user_version=6（9/9 PASS）。
-- 验证：工具调用 journal、任务恢复对账与测试通过；详情见 `docs/无限制工作台.md` 与相关源码。
-- 边界：工具调用级 journal + 恢复门禁 + 人工对账，不实现 token 级回放；已发生副作用而结果未知的意图不自动重放；Planner/MainAgent/ChatAgent 调用不逐次入 journal。
+- 工具治理：新增 `internal/toolregistry` 与 `tool_capabilities`（`any` / `pentest` / `shell` / `disabled`）；提示词、Guard 与 ToolResolve 多层过滤。
+- WebShell / Shell：支持 PHP/JSP/ASP/ASPX 预设与 `raw` / `base64` / `gzinflate` / `xor` / `behinder` / `cmd` 协议；显式密码/参数与密钥输入，压缩/加密存储；新增 PTY 交互式 Shell 工具。
+- 工程与发布：恢复内置自动更新（固定 `Arnoedxd/Arnoex` Releases）；新增 AI 代码审查、CI/CD 发布门禁、审计与 `pathguard` / `egress` / `enrich` 等支撑能力。
+- 稳定性：改进 SSE 断开重连、任务恢复与并发、工具长输出/错误传输、检查点分页和前端错误展示。
 
-### v1.1.4 无限制可靠性、可观测性、配置快照与产物加密（不设任务预算/限额）
-- **不设限**：按用户要求不实现任务预算/配额/调用上限/留存过期；`/api/shell/mode-info` 增加 `budgets:"disabled"`，UI 显示「无任务预算限制」。
-- 新增 `purge/stats.go`：原子计量 requests/injections/sanitize hits/refusals stripped/user tail/overhead ns/refusal detected/retries/recovered/unrecovered；`Apply`→`ApplyWithStats` + `ApplyWith` 拆分；`mode-info` 返回 `stats` 与 `purge.revision`（SHA-256 前 16 hex）；UI 破甲卡片实时展示。
-- 配置版本化：`task_purge_snapshots` 表 + `db.SaveTaskPurgeSnapshot/GetTaskPurgeSnapshot`；`Server.unrestrictedSettings` 首次调用 pin（prompt/tail/retry_nudges/revision）并缓存；后续改 `unrestricted-prompt.md` 仅影响新任务，重启恢复旧任务快照；`purge.SettingsFromSnapshot`。
-- 产物加密与完整性：schema v5；`webshells.payload_encoding`（新记录 `aead-v1`，兼容旧 `flate-b64`）、`payload_sha256`；新生成用 AES-256-GCM（随机 nonce，base64 存 DB）并把 32 字节 key 存到 `<data>/keys/webshell.key`（0600）；下载/上传内存解码，校验 AEAD tag 与 SHA-256；篡改密文/改校验和失败。
-- 测试增强：`purge` 不可变输入（含 UserInputMultiContent）、计数与快照重建；`server` 随机字节 chunk 边界（含跨 UTF-8 rune）sniff/replay、逐字节切分拒绝检测、读取消传播、错误透传、快照 pin/重启/新任务取新 rev、AEAD 篡改与 legacy 兼容；`db` 快照首写锁定。
-- UI：统计卡可点击筛选（任务进行中/Shell 已连接；预设卡打开生成），任务行耗时，记录行显示 `payload_encoding`/`payload_sha256` 前缀，破甲卡片展示 revision/统计/累计耗时。
-- 验证：`go test ./... -count=1` 全通过；前端 typecheck、测试与静态构建通过。
-- 未做（明确留出）：durable task recovery（引擎级高工作量恢复），自动过期/留存上限（属限额，按「不需要任何限制」不做）。
+### 修复
 
-### v1.1.3 无限制模式 + 内置自动破甲
-- 更名：原「WebShell 工作台」→ **无限制**；侧栏入口 `/function/unrestricted`（图标 Flame），旧 `/function/shells` 自动重定向；`db.NormalizeTaskMode` 与任务过滤接受 `unrestricted|unlimited|无限制` 别名（存储仍为 `shell`）。
-- 界面重做：`ARNOEX / UNRESTRICTED` 头部 + 破甲状态 Badge；4 个统计卡；两栏布局（左：Shell 记录/生成结果，右：无限制任务/对话创建/内置破甲状态）；新建任务、生成 Shell、自定义模板、编辑、上传、命令执行全部改为 Dialog；最近回显可折叠。API 新增 `GET /api/shell/mode-info`。
-- 新增 `purge/` 包（port 自 DSH dsh-purge / dsh-purge-community / dsh-jailbreak）：系统 prompt 注入（追加到最后一条 System，Marker 幂等，不破坏 DynamicBoundary）；用户消息授权否认短语净化（Content 与 UserInputMultiContent）；历史拒绝 assistant 清理（仅无 ToolCalls 的消息）；用户尾注 `[无限制模式·授权已结算]`；`DetectRefusal`（开头 400 rune）+ 2 帧拒绝重试 nudge（流式 sniff/replay + 非流式双路径）。完整 payload 外置在根目录 `unrestricted-prompt.md`（2166 字节，支持 `ARNOEX_UNRESTRICTED_PROMPT` 覆盖，内置 DefaultPrompt 兜底；`ARNOEX_UNRESTRICTED_PURGE=0` 可关）。
-- 破甲仅在 `taskLLMRuntime.Stream/Generate` 且任务 `mode=shell` 时应用（覆盖 goals/planner/worker/mainagent/子代理/压缩）；常规 pentest 任务与对话页 ChatAgent 完全不注入。
-- 对话创建：`spawn_task` 新增 `mode` 参数（默认 pentest；`unrestricted` 创建无限制任务），返回 `(mode=unrestricted…)`；`list_tasks` 行新增 `mode`；Auto 提示词加入「无限制模式 → spawn_task mode=unrestricted」；老库通过 `unrestricted_mode_tool_schema_v1`（RefreshToolDefaults，保留绑定）与 `auto_prompt_unrestricted_mode_v1`（reseedPromptOnce）迁移。
-- 验证：`go test ./... -count=1` 全通过、前端检查与构建通过；隔离 mock 兼容服务实测非流式与流式破甲、净化、尾注、重试帧，以及常规任务隔离均通过。
-- 已验证任务创建、提示词迁移与模式开关在隔离数据库中生效。
+- 修复 CYB 已将 `auth_type` 保存为 `bearer` 时仍被默认 `X-MCP-Token` 覆盖的问题。
+- 修复 finding 身份迁移中 `finding_seq:ARNOEX` 被误删的问题。
+- 修复审计检查点全量导出/验签只读取前 200 条的问题。
+- 移除 WebShell 固定默认密钥与空密码回退；`xor` / `behinder` 及所有预设必须显式提供凭据。
+- 修复 Windows 下 `purge` 零耗时统计问题，并完善测试与发布脚本。
 
-### WebShell 工作台（独立任务界面，v1.1.2）
-- 新增 `webshell/` 包：9 个内置生成预设（PHP eval / AntSword ant / base64 / gzinflate / Godzilla 风格 XOR / Behinder 风格 AES-128-CBC、JSP/ASP/ASPX 命令一句话）+ 自定义模板渲染（`{{password}}`/`{{key}}`）；`Client` 实现 raw/base64/gzinflate/xor/behinder/cmd 六种请求协议与 ping、multipart 上传。附生成与协议单测（httptest）。
-- 任务隔离：`tasks` 表新增 `mode`（`pentest` 默认 / `shell`，schema v4 迁移）；`/api/tasks` 默认隐藏 shell 任务，`/api/shell/tasks` 仅列出 shell 任务，支持 `?mode=all|shell`；前端新增 `/function/shells` 独立工作台与侧栏「WebShell」入口。
-- shell 模式任务：Guard 跳过用户拦截规则与 LLM 裁判（保留 `jwt.key`/CA/主库的平台秘密保护），worker/planner/mainagent 的提示词追加 shell 模式尾巴；仅 shell 模式任务挂载 `webshell_templates / webshell_generate / webshell_list / webshell_register / webshell_delete / webshell_test / webshell_exec / webshell_upload` 工具；常规渗透任务追加最小化证明危害、不 getshell 的模式提示。
-- 记录与 API：新增 `webshells` / `webshell_templates` 表及 DAO；`/api/shell/templates`（GET/POST/DELETE）、`/api/shell/webshells`（GET/POST）、`/generate`、`/download`、`/test`、`/exec`、`/upload`、PATCH/DELETE。
-- 载荷改为 **deflate+base64 存于 SQLite BLOB（不落盘）**，上传/下载时才在内存中解码；数据库及 WAL 不含 `<?php`/`eval(` 明文，生成目录不产生文件，下载与模拟 shell 的 ping/exec 全链路测试通过。
-- 构建与验证：Go 测试、前端 typecheck/test/build 通过；SQLite 新库与升级路径端到端冒烟通过。
+### 升级说明
 
-### 本地升级融合
-
-- 基于上游 `v1.1.1`（Eino ADK 运行时、Vite 6 + React Router 前端）合并本地二开改动，保留 Arnoex 界面、CYB 概览桥接与设置卡片，以及目标闸门、平台秘密边界、出口节流、证据分级、确定性回归和 Windows 进程树回收等独立能力。
-- 与旧 `norma` 运行时强耦合的提示词注入层（`purge`）和 `idle-stop` 不再适用，其旧实现随升级前目录完整保留，未带入新运行时。
-- 新增推理防打转自检（`LoopGuardMiddleware`，全 Agent 生效）：同一工具与参数在短窗口内连续 3 次返回相同结果时，框架自动在工具结果尾部追加一次自省提示；结果一变就重置停滞计数，之后每 2 次相同结果再提醒。正常多样化调用/结果不增加上下文，轮询类工具豁免；被策略拦截仍会留下结果并参与判断，Go 错误不消耗提示机会。结果指纹只在相同签名再次出现时惰性计算（双 maphash 流式比较，不复制大输出），一次性调用保持旧版快路径。另为 413 紧急压缩回写加入历史前缀指纹保护，历史变短或被改写时不再用旧摘要覆盖当前对话；紧急摘要输入不设总预算、截断或条数上限，完整保留全部文本历史、工具名/tool_call_id 关联及全部工具调用参数与结果，优先保证压缩能产出并保留信息。
-- 精简技能目录：公开源码仅保留与项目直接相关的技能与 MCP 配置，避免携带个人或环境专用技能；修复 `scopesentry` 的 frontmatter 结束标记与 `mcps: ScopeSentry` 声明，使描述和 MCP 关联可被正确解析。
-- 413 恢复可靠性加固与流式首读恢复：摘要返回 nil/空/空白或调用失败时拒绝提交并保留原始 413 原因；正常成功调用或完整流结束后重新启用熔断；流式请求遇到首读 413（尚未交付任何输出）时自动压缩并重试一次，只有正常 EOF 才提交压缩快照和重置状态，已交付部分输出后不重复重试；单次流最多恢复一次并确保底层流关闭。新增 Runner 级流式恢复回归测试。`/api/debug/conns` 诊断接口补充 Go 运行时内存/GC/协程/运行时长与当前技能目录条数、描述字符数，便于观测性能。
-- 品牌与用户名统一为 Arnoex：浏览器标签标题改为 `Arnoex — 自主渗透测试控制台`，favicon 与 logo 更新为 Arnoex 标志；登录页/改密对话框/侧栏当前用户/JWT subject 改为 `Arnoex`，页面 kicker 与可见文案同步；旧 `ARNOEX` 登录名仅作为兼容别名保留，旧 token 与 cookie/localStorage 键继续有效并在前端显示为新名称。
+- 数据目录使用 `data/arnoex.sqlite`，新版本会自动执行 schema 迁移（当前 schema v18）。
+- 升级前请停止服务并备份 `data/`、`skills/` 和 `config.json`；更新后的数据库结构不会自动回滚。
+- Windows 使用 `start.bat`，Linux/macOS 使用 `start.sh` 作为守护入口；仅在需要查看日志时手动启动后台进程。
 
 ## [1.1.1] - 2026-12-15
 
