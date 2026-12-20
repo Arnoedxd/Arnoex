@@ -1,0 +1,38 @@
+name: Feature request
+description: Propose a new capability or workflow improvement for ARNOEX.
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > 此页面对所有人公开。请描述使用场景和可验证目标，不要包含 API Key、Cookie、完整配置、数据库、客户资料、真实内网地址或未授权目标信息。
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What problem are you trying to solve?
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe expected behavior, inputs, outputs and safety boundaries.
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered (optional)
+      render: markdown
+    validations:
+      required: false
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: This proposal contains no credentials, customer data, personal information or unauthorized target details.
+          required: true

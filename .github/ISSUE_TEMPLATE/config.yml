@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability (private)
+    url: https://github.com/Arnoedxd/Arnoex/security/advisories/new
+    about: Report vulnerabilities privately. Do not post credentials, exploit details, customer data or personal information in public issues.

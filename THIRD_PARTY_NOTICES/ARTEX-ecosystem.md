@@ -36,6 +36,28 @@
 | `Lucide` / `Feather` | 覆盖图节点图标 | 许可证文本保存于 `THIRD_PARTY_NOTICES/Lucide-LICENSE.txt` |
 | `shadcn` / `Geist` | 前端样式/字体来源 | 许可证与字体声明保留在 `web/` 和 `NOTICE` |
 
+## 上游链接、版本与许可证核对
+
+以下核对状态截至本文件更新时；没有记录的版本/提交不补造，保持“待核实”。
+
+| 来源 | 上游链接 | 核对版本或提交 | 许可证/声明 | 本地对应位置 | 状态 |
+|---|---|---|---|---|---|
+| `Autumn-27/ARTEX` | `https://github.com/Autumn-27/ARTEX` | `v0.3.15` / `e6ec56999175509551a1e43a3ee3b053d0941bd9` | AGPL-3.0（维护基线记录；原仓库已删除） | 仓库整体历史基线 | 历史记录；原链接可能 404 |
+| `jaykwok/ARTEX` | `https://github.com/jaykwok/ARTEX` | 自 `v1.0.1` 起的维护线 | AGPL-3.0 | 维护基线 | 链接与许可证已核对 |
+| `BaaRai/ARTEX` | `https://github.com/BaaRai/ARTEX` | 移植时未固定到具体提交 | AGPL-3.0 | `server/goal_gate.go`、`egress/` | 链接与许可证已核对；提交待补核 |
+| `reArtex` | 待核实 | 待核实 | 待核实 | `pathguard/` | 上游链接与许可证待核实 |
+| `Pojun` | 待核实 | 待核实 | 待核实 | `agent/finding_evidence.go`、`db/finding_regressions*.go`、`agent/idlestop.go`、`mini-program` | 上游链接与许可证待核实 |
+| `qisha` / `arnoex-ld` / `antifox` / `arnoex-full` | 待核实 | 待核实 | 待核实 | 部分技能文档 | 逐项来源与许可证待核实 |
+| `dsh-purge` / `dsh-purge-community` | 待核实 | 待核实 | 待核实 | `purge/` | 上游链接与许可证待核实 |
+| `dsh-jailbreak` v2.1.1 | `https://github.com/xqpsec/dsh-jailbreak` | `v2.1.1` | AGPL-3.0-only；NOTICE/许可文本保留于 `THIRD_PARTY_NOTICES/dsh-jailbreak/` | `unrestricted-prompt.md` | 已保留上游声明；附加条款适用范围待作者确认 |
+| `AntSword` | 上游项目链接待核实 | 待核实 | 待核实 | `webshell/` 兼容性测试 | 仅协议参考，链接/版本待核实 |
+| `Behinder v3` | `https://github.com/rebeyond/Behinder` | v3 系列（具体提交待核实） | 待核实 | `webshell/` Behinder 预设与协议 | 链接已记录；具体版本/许可证待核实 |
+| `Godzilla` / `tennc/webshell` | `https://github.com/tennc/webshell` | 待核实 | 待核实 | WebShell 兼容性对照 | 仅样例参考；版本/许可证待核实 |
+| `Lucide` / `Feather` | `https://github.com/lucide-icons/lucide` | Lucide v1.22.0 | ISC；Feather 部分 MIT | `THIRD_PARTY_NOTICES/Lucide-LICENSE.txt` | 已保留声明 |
+| `shadcn` / `Geist` | 见 `web/` 与 `NOTICE` 内原始声明 | 待核实 | MIT / SIL OFL 1.1（按文件声明） | `web/src/styles/ui-variants.css`、`web/src/assets/fonts/` | 保留原声明；版本按文件记录 |
+
+待核实条目不得被解释为已取得特定许可证或特定版本授权；如需对外分发有疑问的移植片段，应先补齐上游链接、版本、许可证与本地对应位置，或将其从公开源码中移除。
+
 ## 本轮本地新增实现
 
 以下 `v1.2.0` 改动主要在 ARNOEX 工作区新写，并非从其他 ARTEX 二开仓库整段复制：

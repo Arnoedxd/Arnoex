@@ -13,7 +13,7 @@ Go 后端（CloudWeGo Eino ADK）· React / Vite SPA · 内嵌 SQLite · 可验�
 [![Go](https://img.shields.io/github/go-mod/go-version/Arnoedxd/Arnoex?color=0b7285)](go.mod)
 [![License](https://img.shields.io/github/license/Arnoedxd/Arnoex?color=0b7285)](LICENSE)
 
-[更新亮点](#v120-更新亮点) · [相关项目](#相关项目与参考) · [快速开始](#安装) · [更新升级](#更新升级) · [系统架构](#系统技术架构) · [许可与免责](#许可与免责声明)
+[更新亮点](#v120-更新亮点) · [相关项目](#相关项目与参考) · [安装](#安装) · [更新升级](#更新升级) · [安全报告](SECURITY.md) · [贡献指南](CONTRIBUTING.md) · [行为准则](CODE_OF_CONDUCT.md) · [系统架构](#系统技术架构) · [许可与免责](#许可与免责声明)
 
 </div>
 
@@ -98,6 +98,13 @@ ARTEX 生态中存在多个独立二开与维护分支。ARNOEX 感谢以下项�
 - `Lucide`、`Feather`、`shadcn`、`Geist`：前端图标、样式与字体来源，声明见 `NOTICE` 和 `THIRD_PARTY_NOTICES/`。
 
 更完整的来源与“直接移植 / 参考重写”区分见 [NOTICE](NOTICE) 与 [THIRD_PARTY_NOTICES/ARTEX-ecosystem.md](THIRD_PARTY_NOTICES/ARTEX-ecosystem.md)。本说明不改变各上游项目的原始版权与许可证归属。
+
+## 社区、安全与贡献
+
+- **安全漏洞**：不要提交公开 Issue。请使用 [SECURITY.md](SECURITY.md) 中的 GitHub 私密漏洞报告入口。
+- **普通 Bug 与文档反馈**：使用 [Issue 模板](https://github.com/Arnoedxd/Arnoex/issues/new/choose)；提交前删除密钥、Cookie、完整配置、数据库、客户资料和个人信息。
+- **代码贡献**：阅读 [CONTRIBUTING.md](CONTRIBUTING.md)，说明来源与许可，并运行相关测试。
+- **行为准则**：参与项目即表示同意遵守 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
 
 ## 截图预览
 
