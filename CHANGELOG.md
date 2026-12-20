@@ -2,7 +2,7 @@
 
 本项目的重要变更记录在此文件中，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
-## [Unreleased]
+## [1.2.0] - 2026-12-20
 
 ### 品牌统一为 ARNOEX 与 CYB Bearer 兼容修复
 - 重新启用内置自动更新：`selfupdate.Repo` 固定为 `Arnoedxd/Arnoex`，恢复 `/api/update/check|apply|rollback|stream`、启动时的 `selfupdate.Bootstrap()` 换装/回滚流程、顶栏更新提示与系统设置「版本与更新」卡片；只接受 `https://github.com/Arnoedxd/Arnoex` 的 GitHub Release，仍校验 HTTPS、GitHub 域名白名单、SHA256SUMS 与启动冒烟。
@@ -1176,7 +1176,7 @@
 - [@Autumn-27](https://github.com/Autumn-27)
 - [@neouks](https://github.com/neouks)
 
-[Unreleased]: https://github.com/Arnoedxd/Arnoex/compare/v1.1.0...HEAD
+[1.2.0]: https://github.com/Arnoedxd/Arnoex/releases/tag/v1.2.0
 [0.3.10]: https://github.com/Autumn-27/ARTEX/compare/v0.3.9...v0.3.10
 [0.3.9]: https://github.com/Autumn-27/ARTEX/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/Autumn-27/ARTEX/compare/v0.3.7...v0.3.8
