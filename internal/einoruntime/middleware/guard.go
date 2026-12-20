@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jaykwok/artex/internal/einoruntime/checkpoint"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/checkpoint"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	"github.com/cloudwego/eino/adk"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/compose"

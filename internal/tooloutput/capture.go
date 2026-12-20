@@ -4,7 +4,7 @@ package tooloutput
 import (
 	"context"
 
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 )
 
 // Capture bounds s using the RunContext attached to ctx (or defaults when absent).

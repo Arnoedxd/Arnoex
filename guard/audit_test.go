@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/intercept"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/intercept"
 )
 
 func TestAuditRecordsExactlyOneFinalVerdict(t *testing.T) {

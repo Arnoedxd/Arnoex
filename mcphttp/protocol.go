@@ -14,7 +14,7 @@ const (
 	protocolVersion              = "2025-06-18"
 	legacySSEProtocolVersion     = "2024-11-05"
 
-	mcpClientName    = "artex"
+	mcpClientName    = "arnoex"
 	mcpClientVersion = "1.1.1"
 )
 

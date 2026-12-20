@@ -1,13 +1,14 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
 	"strconv"
 	"strings"
 
-	"github.com/jaykwok/artex/db"
+	"github.com/Arnoedxd/Arnoex/db"
 )
 
 // recoveryReport summarizes one task's startup recovery pass.
@@ -133,7 +134,25 @@ func (s *Server) recoverInterruptedTask(t *Task) recoveryReport {
 		s.emitRecoveryActivity(t, summary, detail)
 		log.Printf("[recovery] task %s %s", t.ID, summary)
 	}
+	if s.m != nil && s.m.pg != nil {
+		if _, aerr := s.m.pg.AppendAuditEvent(context.Background(), db.AuditEventInput{
+			TaskID: mustTaskIDForAudit(t), EventType: "recovery.completed", Actor: "system", Status: "ok",
+			Payload: map[string]any{
+				"auto_recovered": rep.AutoRecovered, "needs_reconcile": rep.NeedsReconcile, "approval_parked": rep.ApprovalParked,
+			},
+		}); aerr != nil {
+			log.Printf("[audit] recovery.completed task=%s: %v", t.ID, aerr)
+		}
+	}
 	return rep
+}
+
+func mustTaskIDForAudit(t *Task) int64 {
+	if t == nil {
+		return 0
+	}
+	id, _ := strconv.ParseInt(t.ID, 10, 64)
+	return id
 }
 
 // reconcileRecoveryIntent marks unknown/started journal rows of the intent as

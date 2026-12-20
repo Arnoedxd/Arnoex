@@ -1,5 +1,5 @@
 // Package webshell implements the template generator and HTTP protocol
-// adapters used by the ARTEX web-shell (remote administration shell) workbench.
+// adapters used by the ARNOEX web-shell (remote administration shell) workbench.
 //
 // Generation renders a small server-side shell file from a preset (PHP, JSP,
 // ASP, ASPX) or from a caller-supplied template. The protocol client then
@@ -24,13 +24,6 @@ const (
 	ProtoBehinder  = "behinder"
 	ProtoCmd       = "cmd"
 )
-
-// DefaultKey is the 16-byte key used by the Behinder v3 default PHP shell: it is
-// the first 16 hex chars of md5("rebeyond"). Also used as the ARTEX default key
-// for the simplified XOR shell. Helpers never derive it from user input silently;
-// callers generating Behinder shells for another password should use
-// KeyFromPassword(password).
-const DefaultKey = "e45e329feb5d925b"
 
 // Preset describes one built-in generator configuration.
 type Preset struct {

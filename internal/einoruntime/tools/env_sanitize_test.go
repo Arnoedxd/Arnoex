@@ -11,7 +11,7 @@ func TestSanitizeInheritedEnv(t *testing.T) {
 		"HOME=/tmp/home",
 		"SAFE_SETTING=1",
 		"DSH_SESSION=x",
-		"ARTEX_DB_PATH=/secret/db",
+		"ARNOEX_DB_PATH=/secret/db",
 		"OPENAI_API_KEY=secret1",
 		"ANTHROPIC_API_KEY=secret2",
 		"AWS_SECRET_ACCESS_KEY=secret3",
@@ -26,7 +26,7 @@ func TestSanitizeInheritedEnv(t *testing.T) {
 			t.Fatalf("safe env %q was removed: %v", want, got)
 		}
 	}
-	for _, forbidden := range []string{"DSH_SESSION", "ARTEX_DB_PATH", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "AWS_SECRET_ACCESS_KEY", "GITHUB_TOKEN", "MY_CUSTOM_SECRET", "MY_SERVICE_PASSWORD"} {
+	for _, forbidden := range []string{"DSH_SESSION", "ARNOEX_DB_PATH", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "AWS_SECRET_ACCESS_KEY", "GITHUB_TOKEN", "MY_CUSTOM_SECRET", "MY_SERVICE_PASSWORD"} {
 		if strings.Contains(joined, forbidden+"=") {
 			t.Fatalf("sensitive env %q leaked: %v", forbidden, got)
 		}

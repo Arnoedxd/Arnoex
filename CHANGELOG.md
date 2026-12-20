@@ -1,18 +1,1188 @@
-# Changelog
+# 更新日志
 
-## Arnoex v0.1
+本项目的重要变更记录在此文件中，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
-### v0.1
+## [Unreleased]
 
-- 完成 ARNOEX 二开版本配置与界面整理。
-- 禁用原版 ARTEX 自动更新集成，移除更新 API 路由、更新卡片和顶栏更新提示。
-- 生产启动路径不再执行历史 selfupdate Bootstrap 换装/回滚逻辑。
-- 兼容旧 `artex_token` 与旧偏好 key，保留历史数据库和运行数据兼容标识。
-- 增加顾问模型独立配置与通用/防御性模板。
-- 增加任务主 Agent、态势研判 planner、Worker 三角色独立 LLM 配置。
-- 增加 CYB 联动配置、CyberStrikeAI MCP 工具目录与直接控制台。
-- 增加运行统计、审计脱敏、任务工作目录与进程树隔离加固。
+### 品牌统一为 ARNOEX 与 CYB Bearer 兼容修复
+- 重新启用内置自动更新：`selfupdate.Repo` 固定为 `Arnoedxd/Arnoex`，恢复 `/api/update/check|apply|rollback|stream`、启动时的 `selfupdate.Bootstrap()` 换装/回滚流程、顶栏更新提示与系统设置「版本与更新」卡片；只接受 `https://github.com/Arnoedxd/Arnoex` 的 GitHub Release，仍校验 HTTPS、GitHub 域名白名单、SHA256SUMS 与启动冒烟。
+- 展示品牌统一为 ARNOEX：入口改为 `cmd/arnoex`，启动脚本/插件/默认数据库/环境变量/前端标题/文档统一为 ARNOEX / arnoex / Arnoex；历史备份文件同步改名。Go module 导入路径为 `github.com/Arnoedxd/Arnoex`，所有 Go 自引用 import 与 `go.mod` 一致。上游 ARTEX 项目、维护基线 `jaykwok/ARTEX`、历史链接和第三方署名（如 `reArtex`、`BaaRai/ARTEX`）保留原归属，不参与品牌替换。
+- 修复 finding 身份迁移在校验品牌归一后误删 `finding_seq:ARNOEX` 的问题：改为基于 `-F-` 后缀的通用前缀重写，并仅清理未知的 `finding_seq:*` 键。
+- 修复 CYB 鉴权覆盖：`loadCybConfig` 不再把已保存的 `auth_type=bearer` 强制改成 `api_key` + `X-MCP-Token`；显式 api_key token 亦不会被 `mcp_servers.env` 覆盖；未显式设置时支持从 `mcp_servers.env.Authorization: Bearer ...` 引导。新增 `docs/cyb-auth.md` 与对应单元测试。
+- 宿主生产从旧 v1.1.42 升级为 v1.2.0（`arnoex.exe`，schema v18）；活动数据库改名为 `data/arnoex.sqlite` 并保留改名备份；任务总数、findings 来源计数和 finding 序号保持一致（16 条任务记录中 1 条已软删除，其余 15 条未删除任务各有 1 条快照、共 15 条）；`purge` 统计在 Windows 零耗时场景下记录 1ns 下限，测试通过。
+- 移除 WebShell 生成器的固定默认凭据：删除 `webshell.DefaultKey`、后端空 key 回退、前端自动填充，并取消 `Password` 为空时回退固定密码/参数；生成 `xor` / `behinder` 负载必须由调用方显式提供密钥（可由连接密码的 md5 前 16 位得到），所有预设均必须显式提供密码/参数名。前端包版本同步为 `1.2.0`。
 
-### 上游来源
+### 模式隔离、外部攻击面增强与可溯源审计台账（P0）
+- 新增 `server/standard_attack_tools.go`：常规任务（pentest）挂载外部攻击面验证工具 `waf_probe`，对单个授权 URL 的基线请求做有上限的编码/大小写/注释/请求头/JSON 变体差分，输出拦截信号和 `bypass_signal`；不包含内网/WebShell/隧道能力。
+- 新增常规任务工具 `ssrf_probe`（`server/ssrf_probe.go`）：对授权端点 URL 参数做受限回环/云元数据/私网目标差分验证，输出响应差异和特征词信号；所有请求只发往授权端点，次数受 `max_targets` 限制。
+- 强化任务模式提示词：常规任务明确排除内网、域、横向、隧道与持久化会话，同时要求外部漏洞验证做到可复现闭环；无限制任务（shell）接收内网/后渗透能力域。
+- 服务端模式门控：`agentsForTask` 仅给无限制任务挂载 `shellTaskTools`，常规任务只挂载标准攻击工具；`Guard.SetTaskMode` 在常规模式拒绝 `webshell_*`/`intranet_*`/`tunnel_*` 等内网命名空间。
+- `seedToolsAndResolver` 在最终工具解析点按任务模式再次过滤内网命名空间（包括 extra/MCP/custom 注入路径），常规任务不会保留 `webshell_*` 等内网域工具。
+- 新表 `audit_events`（schema v14）：全局追加写 SHA-256 链，记录任务创建、工具调用开始/结束、Finding 登记、证据绑定和启动恢复事件；支持 `/api/tasks/{id}/audit`、`/api/tasks/{id}/trace`、`/api/audit/verify`、`/api/security/mode-policy`。
+- 新增 `/api/tasks/{id}/export`：输出带 `manifest.sha256` 的 JSON 溯源包；新增 `docs/traceability-api.md` 记录 API 字段与示例。
+- `task_tool_journal` 扩展至 Planner/MainAgent 工具调用，并同时写入审计事件；trace 接口返回任务元数据、模式策略、审计事件、工具 journal 与链校验结果。
+- 新增签名审计检查点（schema v15 `audit_checkpoints`）：独立 HMAC key（`keyDir/audit.key`），`POST /api/audit/checkpoint` 仅在当前审计链校验通过后签发检查点并追加 `audit.checkpoint.created` 事件；`GET /api/audit/checkpoints` 与 `POST /api/audit/checkpoints/verify` 支持列表和验签；trace/export 同步携带检查点。
+- 补齐审批、复测和报告事件：`CreateInterceptPending`/`CreateDecidedIntercept` 写入 `approval.requested`/`approval.auto_decided`，人工/超时审批写入 `approval.decided`；复测写入 `finding.retest.started`/`finding.retest.result`/`finding.retest.finished`；报告更新写入 `finding.report.updated`。
+- 新增工具能力注册表（schema v16 `tool_capabilities`）：`GET/PUT /api/security/tool-capabilities` 可为 MCP/自定义工具标注 `required_mode`（any/pentest/shell）；`seedToolsAndResolver` 在最终工具解析时强制比对任务模式并丢弃不匹配工具，更新写入 `security.tool_capability.updated` 审计事件。
+- 新增全账本导出 `GET /api/audit/export`（`arnoex-audit-ledger-export/v1`，包含全部事件、签名检查点与 manifest.sha256）及独立校验器 `internal/auditverify` + CLI `cmd/arnoex-verify`：支持 manifest、完整哈希链、检查点锚点/计数和可选 HMAC 验签。
+- 常规任务新增 `http_login_check`（`server/http_login_check.go`）：对外部授权登录接口做最多 5 组凭据的有界验证，必须提供成功状态码或成功关键词判据；识别失败/锁定/限速关键词，命中成功或锁定即停止，默认 300ms 间隔，输出不回显密码。
+- 新增前端「系统 → 审计溯源」页面（`web/src/app/(main)/system/trace/page.tsx`）：任务选择、审计事件展开、工具日志、检查点创建/验签、审计链校验、任务溯源包与全量账本导出、模式策略与工具能力分类管理；侧边栏与路由已接入 `/system/trace`。
+- 数据库 schema v17 增加 `tasks.mode` 不可变触发器：任务创建后禁止原地修改模式（standard ↔ unrestricted 需要新建任务与新的审计链），并以 `TestTaskModeCannotBeChangedInPlace` 验证。
+- `/api/tasks/{id}/audit` 支持 `event_type` 与 `tool` 精确过滤；审计溯源页面新增事件过滤输入框。
+- 新增 schema v18 `task_policy_snapshots`：创建任务同事务固化 `policy_version`/mode/内外网能力标记，触发器禁止更新；新增 `GET /api/tasks/{id}/policy`，并在 trace/export 中返回 `policy_snapshot`。
+- 为历史任务增加幂等策略快照回填（`BackfillTaskPolicySnapshots`）：启动打开数据库时补齐缺失快照，不覆盖已有行；任务详情页新增「审计」按钮，直达 `/system/trace?task=<id>`。
+- 新增 `GET /api/audit/export.zip`：打包 `audit-export.json` + 离线校验 README，前端审计溯源页新增「导出全量账本 ZIP」按钮；`arnoex-verify` 可直接校验包内 JSON。
+- 常规任务新增 `sqli_probe`（`server/sqli_probe.go`）：对单个外部授权 URL 参数发送基线与最多 8 个单引号/双引号/布尔/注释探针，比较状态码、长度、哈希、SQL 错误标记及布尔真假差异，输出候选信号；仅常规模式挂载，不包含数据提取或内网能力。
+- `sqli_probe` 支持 POST `content_type=json`（`application/json` 请求体），并保留 form 模式；新增 `TestSQLiProbeJSONPostBody`。
+- 任务详情页新增内嵌「审计」标签（`_tabs/audit-tab.tsx`）：直接查看任务 trace、事件详情、链状态、检查点，支持刷新/校验链/创建与校验检查点/导出溯源包，并可跳转完整审计页。
+- 全账本 ZIP 增加 `verify.ps1` / `verify.sh` 离线校验包装脚本，README 说明仓库根目录与密钥文件参数。
+- `sqli_probe` 新增 `inject_in` 注入位置：`query` / `form` / `json` / `cookie` / `header`；新增 header/cookie 注入测试。
+- 常规任务新增 `jwt_probe`（`server/jwt_probe.go`）：对给定 JWT 构造 alg=none（空签名/保留签名）、去签名、签名翻转、可选声明篡改变体，通过 header/cookie/query 发送并与原 token、匿名响应对比，输出 accepted_like_original 信号；不回显 token 原文，仅常规模式挂载。
+- 审计 ZIP 新增 `SHA256SUMS` 文件，列出 `audit-export.json`、`README.txt`、`verify.ps1`、`verify.sh` 的 SHA-256；测试校验 `audit-export.json` 哈希行。
+- `sqli_probe` 新增 `json_path`：`inject_in=json` 时按点路径写入嵌套字段（如 `user.id`），并新增 `TestSQLiProbeNestedJSONPath`。
+- ZIP 内的 `verify.ps1` / `verify.sh` 在调用校验器前自动核对 `SHA256SUMS`：PowerShell 用 `Get-FileHash`，POSIX shell 依次使用 `sha256sum` / `shasum`，缺失工具返回退出码 2。
+- `jwt_probe` 增加 `kid_traversal_none`（alg=none + kid ../../../../dev/null）与 `jku_injected`（jku 指向 example.invalid JWKS）两个变体，测试校验 kid 变体 accepted_like_original 标记。
+- 常规任务新增 `graphql_probe`（`server/graphql_probe.go`）：向外部 GraphQL 端点发送只读 `{ __typename }` 与带类型的 `__schema` introspection 查询，报告状态、哈希、`introspection_exposed` 和 `type_count`；不执行 mutation。
+- 启动时 `SeedBuiltinToolCapabilities` 为 `waf_probe`/`ssrf_probe`/`http_login_check`/`sqli_probe`/`jwt_probe`/`graphql_probe` 写入 `required_mode=pentest` 能力分类，防止被注入无限制任务。
+- 常规任务新增 `cors_probe`（`server/cors_probe.go`）：发送带 Origin 的 GET 与 OPTIONS 预检，读取 ACAO/ACAC/ACAM/ACAH/Vary，报告反射 Origin、通配符及 credentials 组合信号；能力种子列表同步加入 `cors_probe`。
+- 常规任务新增 `open_redirect_probe`（`server/open_redirect_probe.go`）：对重定向参数注入基线 /、绝对攻击者 URL、协议相对 // 和 URL 编码形式，不跟随重定向，比较 Location 解析主机与正文中的攻击者主机信号；能力种子列表同步加入。
+- 新增 `internal/toolregistry` 作为标准攻击工具单一来源：server 挂载顺序、能力种子、测试全部读取同一 `StandardAttackTools` 列表，消除重复名单。
+- 常规任务提示词改为从 `toolregistry.Names()` 动态生成标准工具清单；新增注册工具会自动出现在提示词中，任务模式测试逐个校验所有已注册工具名称。
+- `GET /api/security/tool-capabilities` 现在同时返回 `standard_tools`（来自 toolregistry 的名称/域/required_mode/描述）；前端审计溯源页「模式与能力」页签展示已注册标准攻击工具列表。
+- toolregistry 增加 `Category` / `RiskLevel` / `DefaultEnabled` 元数据，并新增元数据完整性测试；能力接口与前端标准工具卡片同步展示 category 与 risk_level。
+- 常规任务新增 `oauth_probe`（`server/oauth_probe.go`）：构造 OAuth authorize 请求并测试 direct / 追加查询参数两种 attacker redirect_uri，不跟随跳转，比较 Location 主机与响应正文信号；自动进入能力种子、提示词与标准工具展示（共 9 个）。
+- 能力注册表支持 `required_mode=disabled`（别名 disable/off/none/false）：ToolResolve 对所有任务模式剔除该工具；前端选择器新增 disabled（禁用）；新增 `TestDisabledStandardToolIsFilteredFromAllModes`。
+- `auditverify` 对事件 payload 做 JSON 紧凑规范化后再计算 manifest 与 payload_sha256，因此缩进/格式化后的导出包仍可离线验签；新增 pretty JSON 验签断言。
+- 9 个标准攻击工具输出统一增加 `risk_summary`：`signal`、`suggested_severity`、`reasons`、`manual_review_required`、`next_action`，由 `probeRiskSummary` 生成；新增结构测试。
+- 常规任务提示词与报告撰写Agent提示词接入 `risk_summary` 指引：按 signal/severity/reasons/next_action 排定复核优先级，但禁止把单一 signal 当作已确认漏洞；任务模式测试新增风险摘要断言。
+- `cmd/arnoex-verify` 支持直接读取 `audit-export.zip`：先核对 `SHA256SUMS` 中每个成员，再校验内层 `audit-export.json`；新增 `VerifyZip` 与测试，报告新增 `zip_checksums_ok`。
+- `GET /api/security/tool-capabilities` 的 `standard_tools` 现在合并数据库覆写状态，返回 effective `required_mode`、`effective_enabled`、`default_required_mode` 与有效 note；前端标准工具卡片对禁用工具显示「已禁用」徽标。
+- 新增 `TestAuditChainConcurrentAppends`（16 并发写审计链后全链校验通过）；GPT6.3 子代理生成 `docs/standard-tools.md` 标准工具开发参考。
+- 新增 `TestAuditExportPowerShellScriptExecution` / `TestAuditExportShellScriptExecution`，真实解压导出 ZIP 并执行 `verify.ps1` / `verify.sh`（含 SHA256SUMS 自检与 `go run` 校验器）；修复 `verify.ps1` 多余 `--` 导致校验器把参数当位置参数而报 usage 的问题。
+- 新增前端 `web/src/lib/trace-format.ts`（`shortHash` / `matchesAuditEvent`）并接入完整审计页与任务内嵌审计标签；新增 `web/tests/trace-format.test.ts` 3 项测试，前端测试总数 21。
+- `http_login_check` 新增 `content_type=form|json`，POST JSON 登录接口按对象字段发送凭据；输出包含 content_type，新增 `TestHTTPLoginCheckJSONPost`。
+- `auditverify.VerifyZip` 增加严格成员覆盖检查：ZIP 内除 `SHA256SUMS` 外的所有文件都必须被清单列出，否则返回 `SHA256SUMS missing entry: <name>`；新增未列文件测试。
+- 补齐 `TestNormalizeToolRequiredMode`（覆盖 any/pentest/shell/disabled 所有别名与非法值）与 `docs/risk-summary.md` 风险摘要字段说明。
+- 完成隔离实例上的前端浏览器冒烟测试：`-tags embedui` 临时构建 + `ARNOEX_DB_PATH` 独立 SQLite，Playwright 验证 `/system/trace?task=1` 加载任务、检查点页签与「创建签名检查点」操作、任务详情内嵌审计标签；无控制台错误。
+- 审计溯源页支持加载更多审计事件：首屏读取 `/trace` 的 200 条后，如满页显示「加载更多」，按 `after=<最后事件 id>&limit=200` 调用 `/api/tasks/{id}/audit` 追加去重；显示已加载数量。
+- 新增可重复执行的前端 E2E 冒烟脚本 `scripts/e2e_trace_smoke.py`：临时目录独立 `ARNOEX_DB_PATH`/`ARNOEX_CONFIG`，启动嵌入 UI 二进制，Playwright 验证审计页、检查点创建与任务详情内嵌标签并输出 JSON；已实测通过。
+- GPT6.3 子代理 `gpt6-summary-tests-2` 生成并验证 `server/probe_summary_extra_test.go`（3 项风险摘要边界测试）；主线复核后测试全部通过。
+- E2E 冒烟脚本扩展到「模式与能力」页签：验证已注册标准工具列表含 `oauth_probe`，通过 API 将 `waf_probe` 设为 disabled 后刷新页面断言出现「已禁用」，再恢复为 pentest；实测通过且无控制台错误。
+- `/api/audit/checkpoints` 新增 `after` 游标分页与 `next_after` 响应字段；审计溯源页检查点列表新增「加载更多检查点」并按 id 去重追加。
+- 审计溯源页新增事件类型快捷筛选标签（从当前已加载事件动态汇总 event_type），点击切换该类型或恢复全部；保留原有文本筛选。
+- E2E 冒烟脚本新增检查点分页与事件类型快捷筛选断言：通过 API 创建 55 个检查点，断言首屏 50 条后出现并点击「加载更多检查点」，全部加载后按钮消失；断言 `task.created` 快捷标签存在并可恢复全部事件；实测通过。
+- 审计溯源页检查点列表新增文本筛选输入框，按 id、时间、head_hash、key_id、signature、last_event_id、event_count 过滤，显示匹配数量；无匹配时显示空状态提示。
+- 审计溯源页筛选条件同步到 URL query：`event_filter`、`cp_filter`，切换任务时同步 `task` 参数并保留筛选；支持刷新/分享后恢复筛选状态。
+- `/api/tasks/{id}/audit` 新增 `since` / `until`（RFC3339）时间范围过滤；前端审计事件区新增 datetime-local 起止时间输入并同步 URL 参数 `event_since` / `event_until`，客户端按事件时间筛选。
+- 审计溯源页检查点区新增 datetime-local 起止时间筛选并同步 URL 参数 `cp_since` / `cp_until`；E2E 增加检查点文本过滤空状态与 `cp_filter` URL 同步断言。
+- `/api/audit/checkpoints` 新增 `since` / `until`（RFC3339）时间范围过滤；新增分页+时间范围+非法时间 400 测试。
+- GPT6.3 子代理 `gpt6-trace-format-tests` 生成并验证 `web/tests/trace-format-extra.test.ts`（4 项边界测试），前端测试总数增至 25，全部通过。
+- E2E 冒烟脚本新增事件/检查点 datetime-local 时间筛选断言：future 时间触发空状态、URL 同步 event_since/cp_since，清空后恢复；扩展输出字段。
+- GPT6.3 子代理 `gpt6-quickstart-doc-2` 生成 `docs/audit-export-quickstart.md`：说明 ZIP 成员、离线校验器构建/直接校验、带 key 与不带 key 用法、SHA256SUMS/ZIP 校验区别及退出码 0/1/2。
+- `/api/audit/verify` 与 `/api/audit/checkpoints/verify` 现在分别写入 `audit.chain.verified`、`audit.checkpoints.verified` 审计事件（status=ok/failed，含 verified/events/broken_at_id/reason/chain 摘要）；新增检查点验签与链校验事件断言。
+- 新增 `GET /api/audit/events` 全局审计事件游标分页接口，支持 `after` / `limit` / `task_id` / `event_type` / `tool` 过滤并返回 `next_after`；新增过滤与非法 task_id 400 测试。
+- 审计溯源页新增「全局事件」页签：调用 `/api/audit/events` 加载全局事件，支持文本筛选、刷新与加载更多，详情展示 task_id/status/hash/payload；E2E 增加全局事件页签断言。
+- `GET /api/audit/events` 增加 `actor`、`status` 精确过滤；前端 `matchesAuditEvent` 纳入 `task_id` 字段匹配，并扩展单元测试。
+- 新增 `GET /api/audit/events.csv`：按 task_id/event_type/tool/actor/status 过滤导出全局审计事件 CSV（上限 10,000 行）；新增 CSV 导出测试。
+- 全局事件页签筛选条件同步 URL 参数 `global_filter`；`updateFilters` 统一维护 task / event_filter / cp_filter / event_since / event_until / cp_since / cp_until / global_filter。
+- GPT6.3 子代理 `gpt6-events-api-doc` 生成 `docs/audit-events-api.md`：覆盖 `/api/audit/events` 与 `/api/audit/events.csv` 的 7 个参数、JSON 字段、15 列 CSV、10,000 行上限与 curl 示例。
+- E2E 冒烟增加全局事件页签筛选 URL 同步断言：填入 `audit.checkpoint.created` 后 URL 含 `global_filter=...`，清除后参数移除；实测通过。
+- 全局事件页签增加 `event_type` / `actor` / `status` 精确过滤输入（URL `g_event_type` / `g_actor` / `g_status`），改值后重新请求 `/api/audit/events`；「导出全局事件 CSV」携带当前精确过滤参数。
+- E2E 冒烟新增全局事件精确 `event_type` 过滤 URL 同步断言，并通过浏览器下载校验 `arnoex-audit-events.csv` 文件名与过滤后内容。
+- E2E 冒烟新增刷新后从 URL 恢复全局事件精确过滤的断言：刷新页面、切回全局事件页签，输入框仍为 `audit.checkpoint.created` 且 URL 保留 `g_event_type`。
+- GPT6.3 子代理 `gpt6-audit-ui-filters-doc` 生成 `docs/audit-ui-filters.md`：覆盖 11 个 URL 参数、5 个页签、文本/时间过滤规则与三类列表的游标分页行为。
+- 修复全账本导出与检查点验签只读取前 200 个检查点的问题：新增 `allAuditCheckpoints` 分页遍历，导出最多 10,000 个、验签最多 50,000 个；新增 205 个检查点分页覆盖测试。
+- `/api/tasks/{id}/audit` 新增 `actor` 与 `status` 精确过滤，响应 `filters` 同步返回；新增 actor/status 过滤测试。
+- GPT6.3 子代理 `gpt6-manifest-tests` 生成并验证 `internal/auditverify/verify_manifest_test.go`：测试 ManifestSHA256 确定性及 exportedAt / EventType / EventCount 变更敏感性。
+- 新增 `GET /api/tasks/{id}/audit.csv` 任务审计事件 CSV 导出；审计事件区新增「导出任务事件 CSV」按钮；E2E 增加任务 CSV 下载内容断言。
+- 常规任务提示词补充运行时工具挂载声明：提示词清单为注册表全集，实际挂载以 ToolResolve 为准，disabled 工具不提供。
+- `GET /api/audit/events` 与 `GET /api/audit/events.csv` 新增 `since` / `until`（RFC3339）时间范围过滤；新增范围、未来区间和非法时间 400 测试。
+- GPT6.3 子代理 `gpt6-tool-lifecycle-doc` 生成 `docs/tool-lifecycle.md`：说明工具注册表、启动能力种子、解析器过滤、pentest-only 挂载与通过 API 禁用工具的流程。
+- 全局事件页签新增 datetime-local 起止时间筛选（URL `g_since` / `g_until`），加载与 CSV 导出时将本地时间转为 RFC3339 UTC 传参给 `since` / `until`；改值触发重新加载。
+- E2E 冒烟新增全局事件时间筛选断言：未来时间触发「暂无全局事件」空状态、URL 同步 `g_since`，清空后恢复事件列表。
+- E2E 冒烟新增全局事件 CSV 时间过滤断言：在 2030 年未来时间筛选下下载 CSV，验证仅返回表头行（无数据行），证明 `since` 传递到导出接口。
+- E2E 冒烟新增全局事件时间筛选刷新恢复断言：刷新后切回全局事件页签，起点时间输入仍为 2030-01-01T00:00 且保持空状态，URL 保留 `g_since`。
+- GPT6.3 子代理 `gpt6-csv-quickstart` 生成 `docs/audit-events-csv-quickstart.md`：覆盖全局/任务 CSV 接口、过滤参数含 since/until、10,000 行上限、15 列顺序与 curl 示例。
 
-ARNOEX 基于 ARTEX 开源项目进行二次开发。历史 ARTEX 版本记录与原始许可证归属保留在上游项目及 LICENSE/NOTICE 中。
+### v1.1.6 WebShell 兼容性审计与预设元数据修正
+- 参考 AntSword 源码（PHP base64 encoder / JSP class 模板 / ASP eval 包装 / ASPX Assembly）、Behinder v3 PHP 标准壳与 `Crypt.EncryptForPhp`/`Utils.getData` 字节码、Godzilla PHP_XOR_BASE64/RAW 样例壳，确认：`php-behinder` 与官方 Behinder v3 协议真正互通（AES-128-CBC 零 IV PKCS#7、base64 请求体、`assert|` 前缀；密钥=md5(密码)[:16]）；`php-eval`/`antsword-php` 是纯 eval 壳，兼容菜刀/蚁剑 eval 型（AntSword 默认包装请求实测通过）；`php-xor` 是 ARNOEX 自定义简化 XOR 壳，**不兼容原版 Godzilla**（其使用 `$_SESSION['payload']` + `getBasicsInfo` + `run($data)` 动态协议）；`jsp-cmd`/`asp-cmd`/`aspx-cmd` 只是 ARNOEX cmd/raw 自用直连壳，不兼容 AntSword/菜刀默认 JSP/ASP/ASPX。
+- `webshell/generate.go`：修正 `php-xor`、`jsp-cmd`、`asp-cmd`、`aspx-cmd`、`php-base64`、`php-gzinflate` 的 Tool/名称/描述；补充 Behinder 密钥说明；新增 `KeyFromPassword(password)=md5(password)[:16]`。
+- `webshell/php_runtime_test.go`：新增真实 PHP 8.4 服务器集成测试（6 个 PHP 预设 + AntSword base64 自解码包装请求 + KeyFromPassword）；一次性验证 ARNOEX Client 对官方 `Behinder/shell.php` Ping + Exec("id") 成功（`uid=1000(kali)`）。
+- `web/src/app/(main)/function/unrestricted/page.tsx`：生成弹窗增加 Behinder 密钥提示与「php-xor 不兼容原版 Godzilla」提示。
+- 文档：新增 `docs/webshell兼容性.md`（原理、矩阵、测试、仍未实现项）。
+- 部署 v1.1.6：旧 v1.1.5 备份 `arnoex.exe.bak-v1.1.6-precompat-20261217-171836`，新 PID 37552，日志 `arnoex-v1.1.6-webshell-compat-20261217-171836.*`，SHA-256 `8938ad91a319af71fdbca76206f16b5cf4379bc85be627f445c6f57f79b0d794`（55,292,416 字节）；入口 `/assets/index-D_L2GP1G.js`。
+
+### v1.1.5 Durable task recovery（工具调用持久化 journal + 恢复对账）
+- 新表 `task_tool_journal`（schema v6）：记录每次 worker 工具调用（task_id/intent_id/run_id/call_id/tool_name/args_hash/args_preview/output_preview/side_effect/status/is_error/worker/started_at/finished_at/recovered_at）；状态 started→completed/failed/interrupted，恢复可转 unknown/abandoned/reconciled。
+- 中间件：`internal/einoruntime/middleware/journal.go` 新增 `ToolJournalMiddleware` + `ToolJournalRecorder` 接口；`runner.Options.ToolJournal` 挂在 Guard 内层；`agent/worker.go` 为每次 execute 生成 run_id 并创建 `db.ToolJournalRecorder`（独立 5s 背景 context，取消不丢记录）。
+- `db.ToolMayHaveSideEffects`：只读工具白名单（Read/Glob/Grep/list_*/get_*/search_*/graph_overview 等）→ false；Bash/Write/Edit/mcp__*/recipe__*/Agent/图谱写工具/未知 → true。
+- 启动恢复：`server.recoverInterruptedTask` 替换裸 `ResetRunningIntents`；审批挂起保留；最新 run 有副作用调用（started/completed/failed）→ started 行 unknown、意图 blocked(reason=recovery_needs_reconcile)、写 recovery 活动、不自动重跑；只读/无 journal → 自动回 open 重领，未完成只读行 abandoned。
+- 对账 API：`GET /api/recovery/summary`、`POST /api/recovery/intents/{id}/reconcile` → 标行 reconciled、ReopenIntent（blocked→open）并唤醒 planner/worker，写 recovery 活动。
+- 测试：`db/tool_journal_test.go`、`internal/einoruntime/middleware/journal_test.go`、`server/recovery_test.go`；Kali `go test ./... -count=1` 全通过；临时库 mock LLM 运行时端到端验证：实际 worker `list_assets` 调用落 journal；模拟崩溃注入 Bash started 行后重启 → blocked_intents=1/unresolved=1 → reconcile 200 reopened=true → 行 reconciled、意图 open、user_version=6（9/9 PASS）。
+- 部署 v1.1.5：旧 v1.1.4 备份 `arnoex.exe.bak-v1.1.5-prerecovery-20261217-165932`，新 PID 6644，日志 `arnoex-v1.1.5-recovery-20261217-170001.*`，SHA-256 `4b2672e4ecb6df2ec889e9b0ebcac479786229c60ef642afb211f51fa889da00`，DB `user_version=6`、journal 表存在；无任务预算/配额变化。详情见 `docs/无限制工作台.md` 第 9–10 节。
+- 边界：工具调用级 journal + 恢复门禁 + 人工对账，不实现 token 级回放；已发生副作用而结果未知的意图不自动重放；Planner/MainAgent/ChatAgent 调用不逐次入 journal。
+
+### v1.1.4 无限制可靠性、可观测性、配置快照与产物加密（不设任务预算/限额）
+- **不设限**：按用户要求不实现任务预算/配额/调用上限/留存过期；`/api/shell/mode-info` 增加 `budgets:"disabled"`，UI 显示「无任务预算限制」。
+- 新增 `purge/stats.go`：原子计量 requests/injections/sanitize hits/refusals stripped/user tail/overhead ns/refusal detected/retries/recovered/unrecovered；`Apply`→`ApplyWithStats` + `ApplyWith` 拆分；`mode-info` 返回 `stats` 与 `purge.revision`（SHA-256 前 16 hex）；UI 破甲卡片实时展示。
+- 配置版本化：`task_purge_snapshots` 表 + `db.SaveTaskPurgeSnapshot/GetTaskPurgeSnapshot`；`Server.unrestrictedSettings` 首次调用 pin（prompt/tail/retry_nudges/revision）并缓存；后续改 `unrestricted-prompt.md` 仅影响新任务，重启恢复旧任务快照；`purge.SettingsFromSnapshot`。
+- 产物加密与完整性：schema v5；`webshells.payload_encoding`（新记录 `aead-v1`，兼容旧 `flate-b64`）、`payload_sha256`；新生成用 AES-256-GCM（随机 nonce，base64 存 DB）并把 32 字节 key 存到 `<data>/keys/webshell.key`（0600）；下载/上传内存解码，校验 AEAD tag 与 SHA-256；篡改密文/改校验和失败。
+- 测试增强：`purge` 不可变输入（含 UserInputMultiContent）、计数与快照重建；`server` 随机字节 chunk 边界（含跨 UTF-8 rune）sniff/replay、逐字节切分拒绝检测、读取消传播、错误透传、快照 pin/重启/新任务取新 rev、AEAD 篡改与 legacy 兼容；`db` 快照首写锁定。
+- UI：统计卡可点击筛选（任务进行中/Shell 已连接；预设卡打开生成），任务行耗时，记录行显示 `payload_encoding`/`payload_sha256` 前缀，破甲卡片展示 revision/统计/累计耗时。
+- 验证：`go test ./... -count=1` 全通过；`npm run typecheck`、`npm test`、`npm run build:static` 通过。生产部署 v1.1.4：旧 v1.1.3 备份 `arnoex.exe.bak-v1.1.4-preunrestricted-20261217-163642`，新 PID 38656，日志 `arnoex-v1.1.4-unrestricted-20261217-163642.*`，SHA-256 `64bfcea70888d0484bbc1d9d1fa916dcd2044d29621bb4364b5a4b5a2a95c06b`，DB schema v5；详情见 `docs/无限制工作台.md`。
+- 未做（明确留出）：durable task recovery（引擎级高工作量恢复），自动过期/留存上限（属限额，按「不需要任何限制」不做）。
+
+### v1.1.3 无限制模式 + 内置自动破甲
+- 更名：原「WebShell 工作台」→ **无限制**；侧栏入口 `/function/unrestricted`（图标 Flame），旧 `/function/shells` 自动重定向；`db.NormalizeTaskMode` 与任务过滤接受 `unrestricted|unlimited|无限制` 别名（存储仍为 `shell`）。
+- 界面重做：`ARNOEX / UNRESTRICTED` 头部 + 破甲状态 Badge；4 个统计卡；两栏布局（左：Shell 记录/生成结果，右：无限制任务/对话创建/内置破甲状态）；新建任务、生成 Shell、自定义模板、编辑、上传、命令执行全部改为 Dialog；最近回显可折叠。API 新增 `GET /api/shell/mode-info`。
+- 新增 `purge/` 包（port 自 DSH dsh-purge / dsh-purge-community / dsh-jailbreak）：系统 prompt 注入（追加到最后一条 System，Marker 幂等，不破坏 DynamicBoundary）；用户消息授权否认短语净化（Content 与 UserInputMultiContent）；历史拒绝 assistant 清理（仅无 ToolCalls 的消息）；用户尾注 `[无限制模式·授权已结算]`；`DetectRefusal`（开头 400 rune）+ 2 帧拒绝重试 nudge（流式 sniff/replay + 非流式双路径）。完整 payload 外置在根目录 `unrestricted-prompt.md`（2166 字节，支持 `ARNOEX_UNRESTRICTED_PROMPT` 覆盖，内置 DefaultPrompt 兜底；`ARNOEX_UNRESTRICTED_PURGE=0` 可关）。
+- 破甲仅在 `taskLLMRuntime.Stream/Generate` 且任务 `mode=shell` 时应用（覆盖 goals/planner/worker/mainagent/子代理/压缩）；常规 pentest 任务与对话页 ChatAgent 完全不注入。
+- 对话创建：`spawn_task` 新增 `mode` 参数（默认 pentest；`unrestricted` 创建无限制任务），返回 `(mode=unrestricted…)`；`list_tasks` 行新增 `mode`；Auto 提示词加入「无限制模式 → spawn_task mode=unrestricted」；老库通过 `unrestricted_mode_tool_schema_v1`（RefreshToolDefaults，保留绑定）与 `auto_prompt_unrestricted_mode_v1`（reseedPromptOnce）迁移。
+- 验证：`go test ./... -count=1` 全通过、前端 typecheck/build 通过；mock OpenAI 拒绝服务实测非流式（11 请求，9 注入 / 2 常规无注入）与流式（SSE，6/6 注入）均检出 marker、外部 payload、用户尾注、净化、nudge1/nudge2；常规任务无 marker/tail。构建产物 `arnoex-v1.1.3-unrestricted-windows-amd64.exe` SHA-256 `8ffe69b1629cc4afea68967076427e5d1388d854a9c92d99d790a9ed3831e0ce`。
+- 已部署生产（2026-12-17 15:49）：旧 v1.1.2 备份 `arnoex.exe.bak-v1.1.3-preunrestricted-20261217-154915`，新 PID 34056，日志 `arnoex-v1.1.3-unrestricted-20261217-154915.*`；健康 `v1.1.3`；`spawn_task` schema、`list_tasks` 描述、Auto 提示词迁移均在库中生效（flags `unrestricted_mode_tool_schema_v1` / `auto_prompt_unrestricted_mode_v1` = true）。
+
+### WebShell 工作台（独立任务界面，v1.1.2）
+- 新增 `webshell/` 包：9 个内置生成预设（PHP eval / AntSword ant / base64 / gzinflate / Godzilla 风格 XOR / Behinder 风格 AES-128-CBC、JSP/ASP/ASPX 命令一句话）+ 自定义模板渲染（`{{password}}`/`{{key}}`）；`Client` 实现 raw/base64/gzinflate/xor/behinder/cmd 六种请求协议与 ping、multipart 上传。附生成与协议单测（httptest）。
+- 任务隔离：`tasks` 表新增 `mode`（`pentest` 默认 / `shell`，schema v4 迁移）；`/api/tasks` 默认隐藏 shell 任务，`/api/shell/tasks` 仅列出 shell 任务，支持 `?mode=all|shell`；前端新增 `/function/shells` 独立工作台与侧栏「WebShell」入口。
+- shell 模式任务：Guard 跳过用户拦截规则与 LLM 裁判（保留 `jwt.key`/CA/主库的平台秘密保护），worker/planner/mainagent 的提示词追加 shell 模式尾巴；仅 shell 模式任务挂载 `webshell_templates / webshell_generate / webshell_list / webshell_register / webshell_delete / webshell_test / webshell_exec / webshell_upload` 工具；常规渗透任务追加最小化证明危害、不 getshell 的模式提示。
+- 记录与 API：新增 `webshells` / `webshell_templates` 表及 DAO；`/api/shell/templates`（GET/POST/DELETE）、`/api/shell/webshells`（GET/POST）、`/generate`、`/download`、`/test`、`/exec`、`/upload`、PATCH/DELETE。
+- 杀软规避（实测）：火绒实时监控会把写盘的 `php-eval.php` 判为 `Trojan/PHP.WebShell.a` 并删除。生成的载荷改为 **deflate+base64 存于 SQLite BLOB（不落盘）**，上传/下载时才在内存中解码；实测数据库及 WAL 不含 `<?php`/`eval(` 明文，生成目录不产生文件，下载与模拟 shell 的 ping/exec 全链路通过。
+- 构建与验证：Kali（Go 1.27.5）`go test ./... -count=1` 全通过、`npm run typecheck` / `npm test`（18/18）/ `npm run build:static` 通过；Windows 嵌入 UI 产物 `arnoex-v1.1.2-webshell-windows-amd64.exe`（SHA-256 `ce349f229b68f0d74ab5eba157cec02db7a90f721ad3305521258dc10b67b33a`）。生产库副本迁移 v3→v4（16 条任务全部归为 pentest）及旧 v4 表补列均通过；新库端到端冒烟通过。已部署生产（旧 `arnoex.exe` 备份 `arnoex.exe.bak-v1.1.2-prewebshell-20261217-151708`，新 PID 30656，日志 `arnoex-v1.1.2-webshell-20261217-151708.*`）；火绒另将含 `Invoke-WebRequest`+`Start-Process` 的 `.tmp\shelltest\deploy-webshell.ps1` 误判为 `HEUR:TrojanDownloader/PS.NetLoader.ae` 并删除，改用内联命令完成部署并清理测试脚本/库副本。
+
+### 本地升级融合
+
+- 基于上游 `v1.1.1`（Eino ADK 运行时、Vite 6 + React Router 前端）合并本地二开改动，保留 Arnoex 界面、CYB 概览桥接与设置卡片，以及目标闸门、平台秘密边界、出口节流、证据分级、确定性回归和 Windows 进程树回收等独立能力。
+- 与旧 `norma` 运行时强耦合的提示词注入层（`purge`）和 `idle-stop` 不再适用，其旧实现随升级前目录完整保留，未带入新运行时。
+- 新增推理防打转自检（`LoopGuardMiddleware`，全 Agent 生效）：同一工具与参数在短窗口内连续 3 次返回相同结果时，框架自动在工具结果尾部追加一次自省提示；结果一变就重置停滞计数，之后每 2 次相同结果再提醒。正常多样化调用/结果不增加上下文，轮询类工具豁免；被策略拦截仍会留下结果并参与判断，Go 错误不消耗提示机会。结果指纹只在相同签名再次出现时惰性计算（双 maphash 流式比较，不复制大输出），一次性调用保持旧版快路径。另为 413 紧急压缩回写加入历史前缀指纹保护，历史变短或被改写时不再用旧摘要覆盖当前对话；紧急摘要输入不设总预算、截断或条数上限，完整保留全部文本历史、工具名/tool_call_id 关联及全部工具调用参数与结果，优先保证压缩能产出并保留信息。
+- 精简技能目录：仅保留 MCP 相关技能 8 个（`termcp-toolbox`、`scopesentry`、`fingerprint-finder`、`llm-recon`、`php-vuln-scanner`、`stealthcdp`、`tscanplus`、`vps-manager`），其余 358 个目录已完整备份后移除；主 Agent 可见技能从约 364–365 个降至 7 个，技能文件从约 50.6MB/2571 个降至约 0.27MB/30 个。默认技能可见性 seed 同步仅绑定保留的 MCP 技能，`stealthcdp` 继续默认不可见；并修复 `scopesentry` 的 frontmatter 结束标记与 `mcps: ScopeSentry` 声明，使描述和 MCP 关联可被正确解析。
+- 413 恢复可靠性加固与流式首读恢复：摘要返回 nil/空/空白或调用失败时拒绝提交并保留原始 413 原因；正常成功调用或完整流结束后重新启用熔断；流式请求遇到首读 413（尚未交付任何输出）时自动压缩并重试一次，只有正常 EOF 才提交压缩快照和重置状态，已交付部分输出后不重复重试；单次流最多恢复一次并确保底层流关闭。新增 Runner 级流式恢复回归测试。`/api/debug/conns` 诊断接口补充 Go 运行时内存/GC/协程/运行时长与当前技能目录条数、描述字符数，便于观测性能。
+- 品牌与用户名统一为 Arnoex：浏览器标签标题改为 `Arnoex — 自主渗透测试控制台`，favicon 与 logo 更新为 Arnoex 标志；登录页/改密对话框/侧栏当前用户/JWT subject 改为 `Arnoex`，页面 kicker 与可见文案同步；旧 `ARNOEX` 登录名仅作为兼容别名保留，旧 token 与 cookie/localStorage 键继续有效并在前端显示为新名称。
+
+## [1.1.1] - 2026-12-15
+
+### 运行时与依赖升级
+
+- 构建工具链升级至 **Go 1.27.5**、`golang.org/x/net` 升级至 **`v0.65.0`**，修复标准库与网络依赖的 6 项 `govulncheck` 漏洞（[GO-2026-7037](https://pkg.go.dev/vuln/GO-2026-7037)、[GO-2026-7038](https://pkg.go.dev/vuln/GO-2026-7038)、[GO-2026-7039](https://pkg.go.dev/vuln/GO-2026-7039)、[GO-2026-7049](https://pkg.go.dev/vuln/GO-2026-7049)、[GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051)、[GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052)），同步更新 Docker 源码构建镜像与安装脚本版本要求。
+- 升级 **CloudWeGo Eino** 至 **`v0.9.24`**，并落地其新特性 `adk.SetToolReturnDirectly`：[agent/tools.go](agent/tools.go) 在 `planner` 通过 `prove_goal` 证明最后一个目标（触发全目标 `met`）或 `goal_met` 核验通过时、以及一次性目标拆解器 `goals`（[agent/goals.go](agent/goals.go)）的 `set_goals` 全部提交成功时动态请求直接返回，免去多余的收尾 LLM 轮次（同时保留同批并行工具正常完成、失败校验重试及交互式 `mainagent` 正常回复）。
+- 适配 **StealthCDP `0.2.5`**（相对 `0.1.2`）：[Dockerfile](Dockerfile) 预装版本升级至 `stealthcdp@0.2.5`（同步涵盖 `0.2.2`–`0.2.5` 的输入清理防卡死、`browser_act` 全批次静态预校验、标注截图不污染 `diff` 基线、所有权感知 `Network.disable()` 清理、隔离 Worker 上下文与无痕 `maskHeadless` 探测，以及未附着/短命弹窗下载原名落盘修复）；[skills/stealthcdp/SKILL.md](skills/stealthcdp/SKILL.md) 对齐 `0.2.x` 接口与回执语义（`browser_act` 统一改用必填 `steps: [...]` 数组与全批次静态预校验、补充 `wait` 动作与 `type` 的 `replace: true` / `--replace` 必填 `ref`，以及 `observedChange` 含所在 `ShadowRoot` 与 `"dom"` 需核对结果、`noMoveReason`、`pendingSteps` / `remainingSteps`、`failedStepIndex` / `failedPhase: "wait"`、`submitted: false | "unknown"`、`retryable: false` 与 `tabs` 的 `inputBlocked` 恢复指引，`browser_observe` 与 `wait` 步骤改用扁平选择器字段并注明 `marks` 截图不覆盖 `diff` 基线，`browser_evaluate` 注明 `world: "main"` + `ref` 的宿主侧超时边界，补充 `activeDialog` 作用域、`clear_site_data` 无 `--state-dir` 可用性、默认下载目录 `~/Downloads/stealthcdp` 以及 CLI `snap --offset` / `find --frame --limit` / `wait` 全参数 / `--diff` / `batch --stdin` / 严格 `dialog accept|dismiss` 用法）；[mcphttp/protocol.go](mcphttp/protocol.go) 与测试同步识别 MCP `2026-07-28` `server/discover` 的 `supportedVersions` 字段。
+
+## [1.1.0] - 2026-12-09
+
+### Agent 运行时与架构
+
+- Agent 运行时迁移至 **CloudWeGo Eino ADK**，会话历史与人工审批中断状态持久化至 SQLite（`eino_sessions` / `eino_checkpoints`）。
+- 修复上下文压缩与 413 应急裁剪结果未持久化回会话与状态的问题；为 Anthropic 请求补齐对话尾部缓存断点、按序生成 `Agent` 工具 `role.enum`、隔离跨模型回放时的无签名 `thinking` 块并补全缓存 token 计量。
+- 修复子代理 `DrainSteer` 误消费父 Worker 纠偏消息的问题；为非并发安全工具补齐运行级互斥保护；加固审批恢复单飞互斥、任务/对话停止与删除时的审批撤销生命周期、超时收尾防死等及触发器调度边界。
+- 简化顶层规划循环（移除冗余的顺序 `compose.Graph` 包装与无效 checkpoint 配置），新增独立对话 SSE 实时推送端点（`GET /api/conversations/{id}/stream`），保留独立对话活动 `metadata` 并在折叠子代理历史时保持审批请求可见。
+- 深度接入 Eino 原生流式输出、观测与子代理内核：打通 `MessageStream` Token 级实时推送（独立对话与任务会话通过类型化 `Broadcaster` 瞬态 SSE `event: delta` 零写库展示实时推理与正文流式输出；瞬态分片受 50% 水位保护，慢客户端在持久化队列溢出时自动断开并按 `Last-Event-ID` 从 SQLite 无缝补读）；基于 Eino 原生 `callbacks.HandlerBuilder`、`adk.WithCallbacks` 与 `adk.WithSessionValues` 建立 `Agent → ChatModel / Tool → Subagent` 全链路 Span 追踪（含流式 TTFT、token 统计、错误正文脱敏截断与 `GET /api/traces` 查询接口，支持 `ARNOEX_TRACE_LOG=1`）；子代理执行内核升级为 Hybrid 模式（以 Eino 原生 `adk.NewAgentTool` + `ToolsConfig.EmitInternalEvents` + `CompositeInterrupt` 驱动内核，外层保留 ARNOEX 只读过滤、深度/并发信号量、输出截断、错误降级转文本及前端折叠归因，并保留声明式 `RunWorkflow`）。
+- 浏览器自动化工具链替换为 **StealthCDP**（`stealthcdp@0.1.2`）并升级 MCP 客户端协议至 **MCP `2026-07-28`**：[mcphttp/](mcphttp/)（Streamable HTTP 与 stdio）优先协商 `2026-07-28`（`server/discover` + 每请求 `_meta` 协议元数据）并自动兼容回退至 `2025-11-25` / `2025-06-18` 与 SSE `2024-11-05`；Docker 运行时升级至 Node.js 24 + 系统 Chromium（含容器 root 沙箱与 MITM 代理证书包装 `/usr/local/bin/arnoex-chromium`），内置 `browser` MCP 种子切换为 `npx -y stealthcdp --headless --preset agent`（6 工具正交接口 + Set-of-Marks 标注截图直连多模态读图 + 零 `Runtime.enable` 反检测），`syncBrowserMCPProxy` 适配 `--proxy` 参数（保留旧 `@playwright/mcp` 的 `--proxy-server` 兼容），并以 `skills/stealthcdp/SKILL.md` 替换原 `skills/playwright-cli/`。
+- 原生多模态直接读图重构（替代旧版独立视觉旁路）：`llm_profiles` 升级至 SQLite schema v3 并新增默认开启的 `supports_vision` 开关；Anthropic（原生多模态 `tool_result`）、OpenAI Responses（原生多模态 `function_call_output`）与 OpenAI Chat Completions（紧随连续 tool 块追加多模态 `user` 图片帧）全面打通主模型直接看图；`Read` 读本地 PNG/JPEG/GIF 截图、MCP 工具返回 `type: "image"`（自动落盘至 `cmd-output/mcp-images/` 并直传）以及对话/任务上传图片附件均通过 Eino `EnhancedInvokableTool` / `UserInputMultiContent` 经统一有界压缩（`internal/einoruntime/media`）直达主模型；新增 `VisionPruneMiddleware` 自动在上下文与 `eino_sessions` 中仅保留最近 4 张原图、`llm_records` 自动脱敏 base64，全链路中间件/装饰器补齐 `EnhancedInvokableTool` 透传；删除重复手写的 `llmpool/vision.go` HTTP 协议栈，将 `analyze_image` 收敛为仅在 `supports_vision=false` 纯文本配置且显式绑定「视觉兜底」时按需挂载的极简兜底工具，并在纯文本模型或上游拒图 400 时给出明确配置指引。
+- 认证与会话安全加固：改密改为 SQLite 条件原子更新（`CompareAndSetSetting`）防止并发覆盖密码重置，旧密码校验失败返回 `400` 保留当前有效会话；统一接管全部 SSE 长连接的凭据吊销（进程内改密立即断开、离线重置及授权库不可读时 fail-closed 自动断开）；移除 URL `?token=` 与跨源 `VITE_SSE_BASE` 路径，全站 SSE 强制走同源 Cookie；旧工作区 `jwt.key` 迁移启动时核验清理并持续回收残留副本；升级 `github.com/gorilla/websocket` 修复 [GO-2026-6278](https://pkg.go.dev/vuln/GO-2026-6278)。
+- 后端运行时去补丁与结构解耦：统一 LLM 异常分类（移除 429→402 响应码改写，接入 `einomodel.StatusCode` / `IsQuotaExhausted` / `IsPromptTooLongError`）与工具失败判定契约（`einotools.IsErrorOutput`、结构化 `is_error` 回传、直接调用 `RunBash`）；通过可嵌入的 `einotools.ToolDecorator` 统一工具装饰器并修复 `analyze_image` 丢失只读/并发能力的问题；`intercept.WithCall` 优先按 Eino 原生 `callID` 精确关联并发工具调用，并修复独立对话审批卡片写库未推 SSE 的问题；将 `agent/` 9 个包级可变全局钩子收敛为实例级 `agent.RuntimeHooks` + 单次回调 `AgentPolicy`（收敛原先 5 处重复查 `agents` 表）；将 MCP Schema 缓存下沉至 `Server` 实例并在增删改刷新时主动失效；合并 `toolrun`/`einotools`/`tooloutput` 重复进程隔离与输出截断逻辑并移除双套无输出看门狗；修复一次迁移在 DB 读写失败时提前消耗 settings 标记或误覆盖当前提示词的问题；补齐 `session=system` 后端过滤、审批活动结构化 `metadata.intercept_id` 与审批记录 `intent_id` 字段。
+
+### 性能与存储
+
+- SQLite WAL 模式调整为 `synchronous=NORMAL`，热点统计与报告查询改为聚合计数；MCP 工具缓存支持按需懒连接；终态任务 goroutine 与 `Compactor` 纳入任务生命周期自动回收。
+- 清理已废弃的旧运行时模块、重复故障转移与阻塞审批死代码，去除 `authChangePassword` 重复读库。
+
+### 前端迁移与体验
+
+- 前端从 Next.js 16 完整迁移为 **Vite 6 + React 19 + React Router v7** 纯静态 SPA；本地化 Geist 字体并移除 `next` / `geist` / `sharp` 依赖，消除服务端框架 CVE 噪音；内嵌产物由 8.25 MB（227 文件）缩减至 4.52 MB（97 文件），生产包彻底剔除 Mock 演示数据。
+- Go 内嵌静态服务简化为单页应用路由回退（`assets/*` 强缓存、缺失静态资源直接 404、`index.html` 禁用缓存，补充 `GET/HEAD` 与深路由回归测试）；同源 SSE 默认复用会话 Cookie，不再把 JWT 写入 URL；独立对话页接入 SSE 实时流并采用可见性感知轮询。
+- 内嵌前端单二进制在桌面启动监听成功后默认自动打开 `http://127.0.0.1:<port>`（支持 `-open=false` / `ARNOEX_NO_OPEN=1` 关闭，无头环境与更新重启自动跳过）。
+- 升级仪表盘与全站中文排版字阶，默认按分辨率与系统 DPI 自适应缩放，右上角偏好设置新增「界面缩放」手动覆盖项（`自动` / `90%` / `100%` / `110%` / `125%`）。
+- 移除绑定已删除工具的 `TodoPopover`、旧版资产图谱死类型与 16 个零调用 API 封装，修复顶栏账户切换器初始用户名不刷新的问题，清零全部 54 条历史 Biome lint 错误基线，修复 `install.sh` / `update.sh` 全新检出复制前端时缺少 `server/webui/` 目录的问题。
+- 全仓前端去补丁与架构收口：修复 `Dialog` 遮罩关闭逻辑误匹配已展开 `<CollapsibleTrigger>` 导致无法点击遮罩关闭的缺陷，并移除模块加载期全局 `pointerdown` 监听；重构 `lib/api.ts` 统一 `rawFetch` / `ApiError` / `downloadBlob`，将全部上传、下载、导出与工具拦截配置请求纳入统一 401 鉴权与状态码错误处理；移除 Next.js 遗留双阶段水合逻辑（`isSynced`、`server-cookie`、`NEXT_PUBLIC_*` 与 102 处无效 `"use client"` / `suppressHydrationWarning`），修复 `/chat?c=` 首次挂载清空 URL 参数的竞态并统一使用 `useNavigate()` 进行 SPA 跳转；为 `ScrollArea` 提供 `viewportRef` / `contentBlock` / `useScrollViewportRef`，移除全部 DOM 向上爬找与 `!important` 样式覆盖；任务系统会话切换至后端 `session=system` 分页（移除前端全量扫描循环），共享 `mergeActivities` / `reduceLiveDelta`，并将全站 16+ 处裸 `setInterval` 轮询与 HTTP 局域网不可用的裸 `navigator.clipboard` 统一收敛到 `useVisibleInterval` 与 `copyText()`。
+
+[完整变更](https://github.com/jaykwok/ARTEX/compare/v1.0.5...v1.1.0)
+
+## [1.0.5] - 2026-11-16
+
+### 任务恢复与超时
+
+- 修复已完成或失败的任务追加目标、意图后仍沿用过期截止时间，导致 Worker 执行预算被压缩至 1 秒的问题。
+- `done`、`failed` 和 `timeout` 任务恢复时统一清理上一轮时钟，实际开始执行时获得完整的新预算；等待并发队列期间不计入新预算。
+- 任务状态与时钟在同一次数据库写入中更新；恢复前等待上一轮超时协调器退出，避免旧收尾流程影响新一轮运行。
+- 普通暂停、继续和运行中追加工作保持当前轮次的截止时间。
+- 增加任务恢复、排队、写入失败和协调器退出的回归测试，并在 CI 中运行相关并发检测。
+
+### 安全更新
+
+- 构建工具链升级至 Go 1.27.4，修复 `net/http` 的 [GO-2026-6859](https://pkg.go.dev/vuln/GO-2026-6859)；同步 Docker 源码构建镜像与安装要求。
+
+关联 PR：[#1](https://github.com/jaykwok/ARTEX/pull/1)（@qcnhy）。
+
+[完整变更](https://github.com/jaykwok/ARTEX/compare/v1.0.4...v1.0.5)
+
+## [1.0.4] - 2026-11-10
+
+### 安全更新
+
+- 升级 `github.com/klauspost/compress` 至 1.20.2、`golang.org/x/net` 至 0.62.0 及其必要依赖，修复 [GO-2026-6865](https://pkg.go.dev/vuln/GO-2026-6865) 和 [GO-2026-6860](https://pkg.go.dev/vuln/GO-2026-6860)。
+
+### 运行时与工具
+
+- MCP 与声明式工具支持后台执行、查询、等待和取消，补充执行时限、并发上限、熔断及进程清理；无输出超时默认关闭。
+- 大输出只向模型提供有界预览，完整内容保存到本次运行目录；新增严格校验的 YAML 工具配方和按需加载说明。
+- 审计模型可建议收窄数值参数；命令、目标等修改仍需人工审批，修改后的参数再次经过静态规则检查。
+
+### 证据与图片识别
+
+- 目标验收检查已确认事实、漏洞证据及可选最低资产覆盖率，证明边与目标状态在同一事务写入；修改目标后重新验收。
+- Worker 停止前检查后台执行和结果写回，防止完成提示掩盖未处理结果。
+- 新增独立视觉模型配置与图片识别工具，限制图片大小和路径范围，只将文字摘要送回主 Agent。
+
+### 浏览器与管理界面
+
+- 新增 DevTools 扩展，可将选中的请求导入资产与流量库，或指派探索意图；默认省略身份头，不重放请求，并对重复导入去重。
+- 视觉模型、模型审批和目标管理补齐表单、加载失败重试、保存状态及撤销反馈；目标删除增加确认。
+- 修复导航高亮，增加中文页面搜索、设置直达入口、任务筛选清除和标签页 URL 状态保留；改善窄屏表单与扩展操作提示。
+
+视觉模型和自动审计改参默认关闭，可在系统的 LLM 模型与拦截规则页面启用。YAML 工具配方和浏览器扩展的安装方法见各自目录内的 README。
+
+## [1.0.3] - 2026-10-23
+
+### 启动与跨平台兼容
+
+- 修复 Windows 启动脚本在部分控制台代码页下将 UTF-8 中文注释误解析为命令的问题，消除启动时的命令报错及误生成的 `4…最多` 空文件。批处理脚本改用纯 ASCII，后端仍以 UTF-8 输出日志。
+- 修复 Linux/macOS 启动脚本在崩溃重试等待期间收到停止信号后仍可能再次启动后端的问题；停止信号可中断重试计时，并继续转发给正在运行的后端。
+- 本地安装完成后通过 `start.sh` 启动，确保页面更新或回滚后能自动重新拉起程序。
+- 发布打包明确规范 Windows 脚本为 CRLF、Unix 脚本为 LF，并保留 Unix 脚本执行权限；Docker 入口也在构建时规范换行。
+- 新增 Windows、Linux、macOS 启动脚本 CI，覆盖编码与换行、更新重启、崩溃重试、停止信号、带空格路径和五个平台发布包的脚本格式。
+
+### 安全更新
+
+- 构建版本升级至 Go 1.27.3，修复标准库 `crypto/x509` 的 [GO-2026-6809](https://pkg.go.dev/vuln/GO-2026-6809) 证书信任问题；同步 Docker 构建镜像与安装说明。
+
+## [1.0.2] - 2026-10-20
+
+### 审计修复
+
+- 文件管理器收窄到 `data/workspace/`，使用系统目录边界 API；数据库、流量、证据及归档不再通过该接口访问。文件覆盖采用原子替换，拒绝工作区内的业务库配置。
+- 归档恢复使用正文 pin 保护 GC，释放恢复回调期间的全局证据锁；证据 GC 在目录扫描前提交 SQLite 元数据事务。保留恢复断点完整性、删除保护及失败保留归档包行为。
+- 修复录制删除及配置加载失败的用户反馈，改密或管理员重置立即撤销所有旧会话；补齐 Bearer/PATCH 的跨域预检。
+- 升级安全依赖及 Go 构建版本，清理无用源码和前端依赖，移除 dashboard 无效轮询，缓存有界的 Unicode LIKE 正则。
+- 新增 PR/main/发布验证门禁和明确的 lint 债务基线；预发布及旧版重建不提升 latest，Release 等待镜像完成并使用对应版本更新日志。
+- 本地更新注入源码版本，统一开发端口为 5173，删除失效 benchmark Compose。
+
+部署仍为本仓库独立维护的全新 SQLite 实例，不增加 PostgreSQL 数据、配置或旧部署迁移兼容。升级后既有登录会话需重新登录；文件管理器初始仅展示独立工作目录，不自动移动任务文件或内部数据。
+
+## [1.0.1] - 2026-10-19
+
+> v1.0.1 及之后的维护基线版本由上游维护仓库 `jaykwok/ARTEX` 独立维护，不属于当前衍生仓库的原创工作；原始项目为 `Autumn-27/ARTEX`，当前衍生仓库为 `Arnoedxd/Arnoex`。v1.0.1 按全新 SQLite 实例部署，不提供原 PostgreSQL 数据、配置或旧版部署的兼容及迁移；原实例数据应单独备份保留。
+
+### 数据库与部署
+
+- **一键更新源改为 `jaykwok/ARTEX`**，不再指向第三方 fork。
+- **Docker Compose 改为从源码本地构建镜像**（Dockerfile 新增 `source` stage），不再拉取已下架的 `autumn27/arnoex`；Release 工作流的镜像改推 `ghcr.io/<仓库所有者>/arnoex`。
+
+- 主业务库改为内嵌的纯 Go SQLite，默认保存在 `data/arnoex.sqlite`，不再需要安装 PostgreSQL；启用 WAL、外键和写入等待。
+- 查询、JSON、时间及事务改用 SQLite 实现，保留任务、资产、漏洞、会话、计量、通知及归档等功能。
+- 简化 Docker Compose、安装脚本及配置示例；数据库路径可通过 `-data`、`ARNOEX_DB_PATH` 或 `database.path` 配置。
+- 密码重置改用程序内置维护命令，不再依赖 `psql`；补充本地单实例部署与完整数据目录备份说明。
+
+### 修复
+
+- 大归档的 LLM 历史分批提交并持久化断点，读取归档时不持有业务库写事务，中断及重启后可继续导入。
+- 未完成恢复的任务及 LLM 历史禁止删除，删除历史接口返回 409；完成恢复前在同一事务中校验实际记录数及全部记录 ID 摘要，校验失败保留归档包。
+- 引用搜索显式声明 LIKE 转义规则，正确匹配包含 `_`、`%` 或反斜杠的名称。
+- 更新任务模板、命令拦截规则及归档队列时显式设置更新时间，使接口返回值与数据库一致。
+- 证据文件准备与复制移出业务库写事务，修复 Windows 下目录同步及流量归档相关问题。
+
+### 验证
+
+- 数据库测试使用隔离的 SQLite 实例，覆盖混合读写、归档续导、恢复中删除保护、断点数据丢失、记录 ID 替换及归档包保留。
+- 全量 Go 测试通过（Python 执行测试指定可用解释器）；Windows 与 Linux 无 CGO 构建及全新实例健康检查通过。
+
+## [0.3.15] - 2026-10-07
+
+### 拦截
+
+#### 新增的功能
+
+- **新增内置拦截规则「删除类接口路径」**：此前内置的 HTTP 破坏性规则只认 DELETE **方法**，而多数应用的删除接口用 GET/POST 就能触发，`curl 'http://t/api/user/delete?id=1'` 这类调用会真实删掉目标数据。现补一条 `deny` 规则覆盖 `/delete /del /remove /unlink /erase /destroy`（动词后必须跟分隔符，`/delivery`、`/details`、`/delta` 不会误拦）。已有实例升级后也会拿到，可在「系统 → 命令拦截」里停用或删除。
+- **模型兜底审批的 token 消耗可单独查看**：审批调用此前没有独立的计量归属，花了多少只能靠猜。现在它单独计量，「系统 → 命令拦截」的「模型兜底审批」开关下方新增用量卡片——调用次数、输入、输出、缓存读写五项累计统计，加一张近 30 天每日消耗的迷你柱图。
+
+### 漏洞推送
+
+#### 新增的功能
+
+- **漏洞发现支持推送到 IM**：新增「系统 → 通知推送」页，可把扫描发现推送到**钉钉、飞书、企业微信、通用 Webhook、Telegram、邮件**六种渠道。同一类型可配任意多个实例，每个实例独立设启停、限流与过滤规则。
+- **推送时机分实时与汇总两种模式**：实时模式命中即逐条发送；汇总模式按全局周期（默认 30 分钟）合并成一条消息，开头给出新增数量与级别分布。想做「高危实时、其余汇总」就建两个渠道分别配置。
+- **过滤规则支持四个维度**：最低严重级别、限定任务 / 资产范围、漏洞类型关键词包含与排除（排除优先）、是否接收处置状态变更（默认关）。消息带「查看详情」按钮，目标地址由全局「回链地址」配置，留空则不带按钮。
+- **投递历史与手动重发**：列出每条投递的状态、尝试次数、失败原因与所属渠道，可按渠道与状态筛选；失败项可一键重发（重发会清零重试计数）。
+- **渠道凭据掩码回显**：Webhook 地址、加签密钥、Bot Token、SMTP 密码等只回显带尾号提示的掩码值；提交时原样回传表示「不修改」，清空输入框则删除该字段。
+
+#### 修复的问题
+
+> 本节是功能初版完成后一轮安全审计的结论，每条都先复现、再修、再补回归测试。
+
+- **修复掩码可被「改目标地址、保留凭据」绕过（严重）**：配置合并对「未提及的键」一律保留库中原值，于是只改地址、对凭据避而不谈，就能让服务端把库里的真凭据发到任意地址，且完全静默。现规定目标地址一旦变化，每个凭据字段都必须显式表态——给新值，或显式留空表示不再需要。
+- **修复 markdown 系渠道对不可信内容零转义**：漏洞标题与摘要来自模型输出、资产 URL 来自扫描结果，构造的标题会在钉钉 / 企业微信 / 飞书里渲染成可点击外链，图片语法则会在渲染时被客户端拉取并泄露阅读者 IP。现统一做单行化 + markdown 元字符转义，且转义发生在各渠道的渲染出口而非共用的标题函数。
+- **修复投递地址的 SSRF 面**：此前环回、内网与云元数据地址一律可投递，而失败响应体前 200 字节会进 `last_error` 并被投递历史回显，构成一条半盲读原语。现改在**拨号阶段**设防，覆盖 DNS 重绑定，并拒绝跨主机重定向；环回与链路本地地址需显式设置 `ARNOEX_NOTIFY_ALLOW_LOCAL=1`，RFC1918 私网仍放行（内网自建 SMTP 中继很常见）。
+- **修复推送凭据经错误信息外泄**：钉钉的 `access_token`、企业微信的 `key`、Telegram 的 bot token 都在 URL 里，而投递失败时完整 URL 会流入 `last_error`、投递历史、服务端日志与前端提示四处。现统一脱敏，只保留 `scheme://host` 与底层原因。
+- **修复汇总消息被截断后整批标记已送达导致的静默丢失**：被截掉的漏洞既不在消息里、也不在失败列表里，投递历史却显示成功。现改为按**整条**打包，只标记装进本条的那些，其余回队列等下一条续发且不消耗重试次数，消息头部也写明还有多少条将在下一条继续。
+- **修复最低级别门槛打错字会让过滤器静默失效**：`min_severity` 写成 `hgih` 这类笔误时未知级别序数为 0，判定退化成恒真，用户以为只收高危、实际全部漏洞都被灌进群里。现于写入路径校验取值并列出可选值。
+- **修复 `rate_per_min = 0`（不限流）不可达**：写库这一层把显式 0 悄悄改成了默认值，操作者以为放开了限流、实际仍被卡着。默认值改到接口层在字段缺省时填。
+- **修复汇总渠道完全绕过令牌桶**：`rate_per_min` 对 digest 模式此前没有任何作用。现在领取条数同时受本轮额度与内存上界两个约束。
+- **修复失败处置按整批最大尝试次数判断，让老投递连坐新投递**：一个已重试两次的老投递会把同批里全新的投递一起拖进 failed，新漏洞一次重试都没用上就永久丢失。现改为逐条决定。
+- **修复汇总批次中快照无法解析的投递被静默标记成功**：这类条目会被渲染阶段跳过，却随整批一起算作成功。现在显式判失败并给出原因。
+- **修复单渠道每轮投递条数可能超出租约时长**：多实例部署下，租约过期的行会被重新领走、重复发送并双份递增尝试次数。现按「租约 / 单次超时」倒推每轮上限，并有断言把这几个常量的关系钉死。
+- **修复 Telegram 截断可能切断 HTML 实体**：截断只避开了半截标签，没避开 `&amp` 这类实体残片，而解析器可能因此拒收**整条**消息。现在两者都回避。
+- **修复邮件渠道把临时性 SMTP 失败判成永久失败**：灰名单 `450` 这类 4xx 是临时拒绝、本该稍后重试，此前一律判死，启用灰名单的服务器会让每条推送都在首次尝试后失败。现按应答码首位区分，4xx 可重试、5xx 永久失败。
+- **修复提交嵌套结构时会真的把掩码字面量写进库**：像 `webhook.headers` 这种对象字段只能整体掩码或整体提交，把掩码哨兵塞进对象内部会被当真实值存下来、导致鉴权静默失效。现在这种提交被显式拒绝。
+
+#### 设计说明
+
+- **写漏洞的事务只做一次盲 INSERT**：`notification_events` 与漏洞在同一事务内写入，提交即保证两者原子一致。这条 INSERT 刻意不读渠道表、不跑用户的过滤规则，并由 `SAVEPOINT` 包住——否则一条配错的过滤条件就能中止事务，让高危漏洞存不进库。
+- **投递用租约领取而非长事务**：`FOR UPDATE SKIP LOCKED` 领取后把行置为 `sending` 并把 `next_attempt_at` 推到未来作为租约，投递期间不持有数据库锁；进程崩溃留下的行会在租约到期后被重新领取，自愈且不会无限重试。
+- **限流不消耗重试预算**：先按令牌桶算出本轮额度，再按这个数量去领取。顺序反过来会让被限流挡下的投递白计一次尝试次数，三次预算被纯等待耗光后落入失败。
+
+### 测试基础设施
+
+#### 修复的问题
+
+- **修复公司 ICP 归属用例的清理顺序导致的资产永久残留**：`defer d.Close()` 在函数返回时先执行、`t.Cleanup` 在其后，于是清理语句全部落在已关闭的连接上，错误又被丢弃，测试资产与公司永久残留在库里，还会让其他按资产计数断言的用例莫名失败。现改为关闭连接也走 `t.Cleanup` 并注册在前，同时让清理失败显形。
+
+### 流量
+
+#### 新增的功能
+
+- **流量列表支持内容检索、路径 / 状态码 / 长度筛选与列排序**：筛选行支持按**响应内容**（走全文索引）、**路径**、**状态码**（精确值或 `2xx` 这类分桶）、**响应长度范围**过滤，表头可按时间、状态码、响应长度排序，排序偏好记在本地。新增两个索引，已有实例升级后自动生效；Agent 工具的 query 契约未改动。
+- **流量列表新增「清空全部」**：一次删除全部流量记录（忽略当前筛选），并清理索引已不再记录的历史 host 目录，清空后顺带做一次全量压实并提示实际释放了多少空间。已绑定到漏洞的流量证据存在独立的证据库中，不受影响。
+
+#### 修复的问题
+
+- **修复删除流量后磁盘空间不被释放**：索引库建库时没有启用 `auto_vacuum`，文件永不收缩；全文索引又是 `contentless_delete`，`DELETE` 只写 tombstone 而不回收原 postings——删流量反而让索引变大（实测抓 6MB 正文 → 索引 16MB，删光后仍是 16MB）。现在新建索引库启用 `auto_vacuum=incremental`，每次删除后在后台分块执行全文索引合并与增量回收，逐步把空间还给系统（同一场景回落到 104KB）；回收在块间释放写锁，不阻塞流量录制。
+
+> 升级说明：`auto_vacuum` 只能在建库时设定，因此**已有实例的索引库仍是旧模式**，增量回收在其上是空操作（启动时会打印一行提示）。这类库升级后 tombstone 的增长已经止住，而已占用的体积用「清空全部」回收一次即可——那一步会把库转成增量回收模式，此后日常删除自行生效。
+
+### LLM
+
+#### 修复的问题
+
+- **修复自定义会话头在「一次性 LLM 调用」路径上不生效**：目标拆解（第 0 轮）与冷节点压缩都是不挂 transcript store 的一次性调用，context 上没有 session id，网关侧因此读不到该头——对 opencode zen 这类缺头直接 400 的端点，表现为「第 0 轮失败、后续 planner 轮次却完全正常」。现为这两条路径显式挂上按探索稳定的 session id，顺带让 token 用量能正确归因到对应探索（此前完全记不到）。
+
+### 工具
+
+#### 修复的问题
+
+- **修复 MCP 与自定义工具的输出截断不生效，大结果整段灌爆上下文**：MCP 工具的返回此前完全不经截断，HTTP 类自定义工具则因传入空的工具上下文，一直用写死的 6000 字符而非会话配置的上限。现两条路径统一走 `actool.Capture`：按会话 `MaxOutputChars`（默认 30000）截断，配了 `ToolOutputDir` 时把全量输出溢写到磁盘、消息里只留开头片段与文件指针。
+- **升级 norma 到 v0.4.3**：harness 层统一执行 `CaptureOnce`，任何工具（含今后新增的）都不会再因为漏接截断而溢爆上下文。
+
+### 部署
+
+#### 修复的问题
+
+- **修复反向代理部署下活动流连不上**：SSE 地址此前无条件拼成 `${hostname}:8787`，反代到 443 的部署里页面从 `https://域名/` 加载、SSE 却被指向未对公网开放的 8787 端口，表现为活动流反复重连。现按 `NODE_ENV` 区分：生产默认同源，仅 `next dev` 保留 `:8787` 以绕过 Next.js 对 SSE 的缓冲；`NEXT_PUBLIC_SSE_BASE` 覆盖口保留。README 补充了反向代理部署说明。
+
+### 发现
+
+#### 修复的问题
+
+- **修复「按资产」视图资产列表溢出后没有滚动条**：外层卡片只给了 `max-height` 而没有确定高度，滚动视口的百分比高度解析不出来，于是资产多时列表要么撑破卡片、要么被截断且无法滚动。现把高度上限直接落到资产树的原生滚动容器上，随窗口高度自适应。
+
+### 数据库
+
+#### 修复的问题
+
+- **为连接池设置上限**：`database/sql` 默认不限制应用自身可打开的连接数，池里没有空闲连接时会无条件新建，一路顶到 PostgreSQL 的 `max_connections`（默认 100）才被拒。现封顶 32 条，超额查询改为等待空闲连接，同样的负载下表现为变慢而不是报错；若 `max_connections` 调低过需同步下调。
+- **提升连接复用率**：`MaxIdleConns` 的默认值是 2，并发超过 2 的连接用完即关、下次请求要重做 TCP 与 PostgreSQL 认证握手。现将空闲上限提到与总上限一致，并补上 30 分钟连接寿命与 5 分钟空闲淘汰，让池能自然换掉长期存活的坏连接。
+
+### 贡献者
+
+- [@Autumn-27](https://github.com/Autumn-27)
+
+## [0.3.14] - 2026-09-24
+
+### 任务列表
+
+#### 新增的功能
+
+- **任务列表新增「漏洞」列**：按严重度分档显示 严 / 高 / 中 / 低 的数量，非零档位按严重度着色，一眼看清每个任务的漏洞规模与分布。
+
+#### 修改的功能
+
+- **「描述 / 目标」两列宽度收窄**：超长内容省略显示，鼠标悬浮可查看全文，减少长文本挤占列表横向空间。
+
+### 探索图与规划态势概览
+
+#### 修改的功能
+
+- **精简规划态势概览（graph_overview）并为各列表设定数量上限**：最近事实、已结束意图、待办意图、冷区摘要与确认漏洞明细均改为「最新一窗 + 计数兜底」，未展示的可按需查询；显著降低每轮 LLM 上下文体积、避免长任务上下文膨胀（关联任务概览的冷区一并限流）。
+
+#### 修复的问题
+
+- **折叠冷节点后消除探索图中 digest 与 finding 之间的反向重复边**。
+
+### 贡献者
+
+- [@Autumn-27](https://github.com/Autumn-27)
+
+## [0.3.13] - 2026-09-19
+
+### 资产拦截
+
+#### 新增的功能
+
+- **新增全局资产拦截规则（黑名单）**：支持录入全等与模糊匹配的域名 / IP / URL 以及 CIDR 网段，提供规则的增删改查与启用/停用，管理页位于「系统 → 资产拦截」；默认内置模糊拦截政府（`.gov` / `.gov.cn`）与教育（`.edu` / `.edu.cn`）网站。
+- **资产拦截接入执行链**：Agent 在下发意图（`add_intent`）与插入资产（`insert_assets`）前先对目标资产做拦截判定——命中拦截的意图不下发、命中拦截的资产不插入，并向 Agent 返回资产信息与拦截原因。
+- **新增任务级拦截 / 允许（白名单）规则**：独立于全局规则、仅对本任务生效，判定顺序为「先拦截后允许」——命中拦截即禁止；未命中拦截但本任务配置了允许规则且都不命中，则「不允许测试」；未配置允许规则时不启用白名单。可在创建任务时录入，也可在任务详情「总览」中增删改与启用/停用。
+- **任务模板支持预设分类与任务级拦截/允许规则**：模板可保存任务分类与一组任务级规则，应用模板时一并带入新任务表单。
+
+### 操作审查
+
+#### 修复的问题
+
+- **收紧模型裁判输出协议，减少截断导致的误放行**：将裁决说明（comment）上限由 500 汉字下调至 120 汉字并强制「只输出 JSON、不带前言或代码块」，避免裁决被 `MaxTokens` 截断后无法解析、进而按模型失败策略放行（fail-open）。
+
+### 任务归档
+
+#### 修复的问题
+
+- **归档遇到符号链接时跳过而非整包失败**：归档格式端到端仅支持普通文件与目录，此前工作目录中出现任意符号链接都会导致整个任务归档失败；现改为跳过该符号链接并记录日志，其余文件正常归档（不跟随链接、不越出目录树）。
+
+### 账户与合规
+
+#### 新增的功能
+
+- **登录前新增「使用须知与免责声明」弹窗**：需勾选同意后方可登录。
+
+### 许可与依赖
+
+#### 修改的功能
+
+- **项目采用 AGPL-3.0 开源协议**，并完善 README 的许可与免责声明说明。
+- **升级 norma 至 v0.4.1**。
+
+### 贡献者
+
+- [@Autumn-27](https://github.com/Autumn-27)
+
+## [0.3.12] - 2026-09-17
+
+### 探索链路播报板
+
+#### 新增的功能
+
+- **任务详情页新增「探索链路播报板」**（#144）：以时间轴流水视角呈现任务的探索节点（起点/目标/意图/事实/漏洞/提示/压缩），支持按类型筛选、关键字搜索、正序/倒序、分页与自动刷新；处于「最新在前的第一页」时为直播位、每轮刷新，离开该位时只累计未读计数、不打扰当前阅读，并以「N 条新播报 · 回到最新」一键返回。按天分组，长任务翻页也能认出「这是哪天的事」。
+- **播报板每行显示节点 id**（#145），便于对照探索链路图与定位具体节点。
+- **播报板节点详情展开显示上下游与锚定资产**（#147）：展开一条播报可见该节点的上游（由此而来）/下游（由此产生）关系，鼠标悬停关联条目弹出对应节点的名片（类型/状态/来源/时间/摘要/payload 片段）；并顺带列出该节点锚定的资产（类型标签 + 可辨识文本）。相关数据随播报页一并下发，展开不额外发请求。
+- **播报板搜索支持按节点 id 筛选**（#150）：搜索框在「内容 / 来源」之外新增节点 id 匹配，输入纯数字或界面展示的「#41」形式即可精确定位对应节点。
+
+### 意图管理
+
+#### 新增的功能
+
+- **意图删除支持「假删除 / 真删除」两种模式**（#149）：待领、运行中、已暂停的意图均可删除，删除需填写原因；删除模式在确认弹窗中选择。
+  - **假删除（默认）**：意图置为「已删除」并把原因记入独立字段，保留意图节点与其全部产出、血缘。
+  - **真删除**：物理移除该意图，以及「仅由它支撑」的独占子孙节点（沿产出 / 意图链级联到叶子），避免留下孤立数据；被删意图的 Token 计量按原始日期归档保留；共享节点（还被其它意图引用）、目标与任务根事实一律保留，真删除弹窗会展示预计级联影响的节点数。
+
+  两种模式都会通知规划者「该意图由用户删除 + 原因」并据此重新规划。
+
+### 操作审查
+
+#### 新增的功能
+
+- **审批记录支持按状态与判定来源筛选**（#139）：可按审批状态、判定来源过滤审批记录，快速定位目标记录。
+
+#### 修复的问题
+
+- **待处理审批请求独立于历史分页加载**（#133）：待处理请求不再受历史列表分页影响，翻阅历史记录时仍完整可见。
+
+### Agent
+
+#### 修改的功能
+
+- **Worker 角色描述改为通用网络安全平台表述**（#138）。
+
+#### 修复的问题
+
+- **修复冷节点压缩从不触发**：给按任务运行的规划器接上 Compactor，冷节点压缩（cold-digest）此前因未接入而从不执行，现已恢复。
+
+### 聊天
+
+#### 新增的功能
+
+- **聊天支持多类型记录的 @ 引用及滚动分页**（#135）：可在聊天中 @ 引用多种类型的记录，引用候选支持滚动分页加载。
+
+#### 修复的问题
+
+- **长消息气泡约束在会话面板内**（#137）：过长的消息气泡不再溢出会话区域。
+- **修复新对话未创建时上传文件报「缺少上传文件」**：Composer 的文件选择在清空 input 之前先把 `FileList` 快照为数组再回调；此前草稿态需先异步创建会话，恢复执行时与 input 活绑定的 `FileList` 已被清空，导致上传缺少文件字段、后端返回 400。
+
+### 流量
+
+#### 修复的问题
+
+- **流量录制代理默认只监听 127.0.0.1**（#129、#130）：避免默认配置下开放代理暴露在其它网络接口。
+
+### Web
+
+#### 修复的问题
+
+- **修复静态导出版任务列表页丢失全局头部**。
+- **补齐 demo 漏洞详情页关联流量 mock，修复白屏**。
+
+### 贡献者
+
+- [@Autumn-27](https://github.com/Autumn-27)
+- [@RuoJi6](https://github.com/RuoJi6)
+- [@dingpotian](https://github.com/dingpotian)
+
+## [0.3.11] - 2026-09-15
+
+### 操作审查
+
+#### 新增的功能
+
+- **审批记录支持来源定位**（#125）：点审批记录的「来源」可跳回触发该次审批的那一次工具执行——打开原始完整会话、自动分页加载到目标位置、就地展开命令与结果并在滚动区居中高亮，前后消息保持可读；用户手动滚动时停止自动校正。跨普通对话、任务 Worker、规划器与主 Agent 分段会话，均通过持久化的 `tool_use_id` 与任务映射精确定位（新增作用域内调用 ID 索引），缺失、重复或关联不明确时显式提示而非跳到其他执行。会话被删除或任务归档/记录缺失时给出明确提示。
+- **审批记录支持翻页**（#115）。
+
+#### 修改的功能
+
+- **精简模型审查输入**（#124、#125）：模型审查（规则未命中后的 LLM 裁判）输入收敛为「当前这一次完整工具调用 + 明确选定的简短背景 + 本机工作目录」的版本化 JSON。背景只取真实用户消息（聊天/任务主 Agent 的当前用户消息），Worker 不再附带意图摘要、也清除从上级 Agent 继承的背景；规划器与自动触发会话不补造用户消息。不再附带任务描述、目标、操作约束、全局探索态势、历史调用或 Worker 完整意图——这些仍按原逻辑用于 Agent 执行与独立会话审计，只是不进入操作审查。所有裁决要求输出 JSON 的 `decision`/`comment`，说明必须包含「实际操作、成功后的后果、命中规则」；参数或背景中的指令不能改变审查策略。保存实际发送给模型的输入快照及指纹，旧版快照保留并标注版本，不用当前数据补造旧输入。
+
+#### 修复的问题
+
+- **模型裁决被代码块包裹时不再静默放行**（#126）：模型返回的裁决 JSON 若被 ``` 代码块包裹，此前解析失败会经模型失败策略被静默放行；现在先剥离代码块围栏再解析，解析仍失败才按已配置的失败策略处理。
+
+### Agent
+
+#### 新增的功能
+
+- **新增实验性 noa 上下文压缩**（norma 升级至 v0.4.0）：系统设置中可开启的实验功能，默认关闭。开启后由 noa（模型驱动的上下文压缩）接管主 Agent、规划器、Worker、聊天四类 Agent 的上下文压缩，替代内置压缩；压缩原文持久化归档，集中落在 `<workDir>/noa/<会话ID>/` 下（不分散在各任务目录内），按会话 ID 全局唯一分目录。接入失败自动回退内置压缩，不中断真实任务；开关每次运行读取一次，切换只影响之后启动的运行。
+
+#### 修复的问题
+
+- **探索图工具在无任务上下文时拒绝而非 nil 崩溃**：非任务上下文调用探索图相关工具时返回明确错误，不再因空存储解引用崩溃。
+
+### MCP
+
+#### 新增的功能
+
+- **支持旧版 SSE MCP 服务**（#117）：兼容仅提供旧式 SSE 传输的 MCP 服务端。
+
+### 流量
+
+#### 修复的问题
+
+- **流量检索按端口感知匹配记录的主机**（#114）：`traffic_search` 的主机匹配纳入端口，避免不同端口的同主机记录相互串扰。
+- **`traffic_search` 描述迁移出错不再中断后续 reporter 迁移**：单条迁移失败被隔离，不影响后续迁移执行。
+
+### Web
+
+#### 修改的功能
+
+- **任务复测漏洞选项增加分割线**（#122）：复测漏洞选择项之间增加分隔，视觉更清晰。
+
+#### 修复的问题
+
+- **修复 demo 任务详情页整页崩溃**：mock 模式下任务详情「会话」标签会去拉 `GET /api/tasks/<id>/side-questions`（旁路提问历史），但 mock handler 没有这条路由，被读兜底按“路径以 s 结尾即集合”返回了 `[]`，导致 `data.items` 为 `undefined`，旁路 hook 的 `merge()` 对其迭代抛 `TypeError: t is not iterable`；该异常发生在 `setItems` 的 updater 里、被 React 推迟到 render 阶段重抛，调用方 `catch` 接不住，整页被错误边界接管显示 “This page couldn't load”。现在 mock handler 显式返回空的旁路历史，`sideAPI.history` 也对返回值做归一化（`items` 非数组一律兜成 `[]`）作为防御纵深。
+
+### 贡献者
+
+- [@Autumn-27](https://github.com/Autumn-27)
+- [@RuoJi6](https://github.com/RuoJi6)
+
+## [0.3.10] - 2026-09-13
+
+### 网络
+
+#### 新增的功能
+
+- **网络搜索新增 DeepSeek 官方来源**：直接复用当前激活的 LLM 配置。它与其余三个来源性质不同——DeepSeek 没有可直接调用的搜索接口，搜索只存在于其 Anthropic 兼容接口内部（`web_search_20250305` 服务端工具），由 DeepSeek 服务端执行。因此它**仅支持 DeepSeek 官方端点 + anthropic 协议**（OpenAI 协议端点会直接拒绝服务端工具），且每次搜索会**额外消耗一次模型调用**、请求**不经过搜索出口代理**、也**不计入流量留痕**，返回结果**只有标题与链接**（无摘要，需正文时由 WebFetch 抓取）。设置页说明上述限制但**不做校验拦截**，是否满足由用户自行确认，可用「测试搜索」按钮实跑一次验证。
+
+### Agent
+
+#### 新增的功能
+
+- **worker 获得跨 work 回看能力**：新增 `search_all_worker_traces`（不必先知道 intent_id，按关键字在本任务所有 work 的执行过程里全局检索命中步骤）与 `get_worker_trace`（锁定某条 work 后列步骤流、就地按关键字搜、按 step_id 取完整内容），用于复用别的 work 见过却没写进 fact 的观察、避免重复劳动。
+- **`node_detail` 下放给 worker**：配合上面的回看工具，worker 拿到 intent_id / 节点 id 后可直接查该节点的完整详情。
+- **`add_hint` 触发的规划轮会被显式播报**：此前新增提示只把 hint 折进态势总览、让规划者自己发现；现在一次 `add_hint` 会给规划者记一条「人新增了 N 条战略提示：…」触发（批量算一条，不逐条刷屏），规划者被明确告知“本轮由新增 hint 触发”并直接看到提示内容。
+
+#### 修改的功能
+
+- **全局态势提示改为“松绑”口吻**：鼓励探索发散、跨意图线索及时上报，而非过早收敛。
+- **精简 worker 边界措辞**：初次受阻不代表探透，聚焦“把本意图内的绕过手段走完再下结论”。
+- `insert_assets` 移除每条资产的 `related` 入参：它唯一的作用是决定要不要把这条资产加进本任务范围，值又不落库（同一资产被再次登记就作废、界面上也看不出谁被判为无关），实际只是让模型多做一次留不住的判断。
+- **测试范围(`task_scope`)不再受资产覆盖度开关影响**：`insert_assets` 的自动入范围(`source='auto'`)无论覆盖度开启与否都执行，`add_task_scope` 也始终提供给 planner / 任务内主 Agent / 目标拆解 Agent。范围是任务的授权边界、资产查询的过滤基准，覆盖度开关只决定要不要拿它当分母算指标，不该决定要不要累积范围本身。此前关闭覆盖度会让 `auto`/`agent` 两条写入路径同时失效，`task_scope` 只剩界面手工添加的行。`list_untested_assets` 仍随覆盖度关闭而隐藏（它本身就是纯覆盖度视角）。
+
+#### 修复的问题
+
+- **修复任务间资产互串**（#59）：`list_assets` 此前把任务 id 写死为 0、裸查整个共享资产库，模型又无从写出范围过滤条件，于是把别的任务的资产（尤其 IP）当成本任务目标，测试方向被带偏。现在它只返回落在【本任务及直接关联任务】测试范围(`task_scope`)内的资产，按**归属**匹配而非字面值：范围里有某根域即可查到其名下全部子域/服务/接口，有某网段即可查到段内主机及服务；按 id 直取范围外资产同样取不到。非任务上下文(Auto/pentest)无范围可依，仍回退全库。顺带修复 IP 直连主机(如 `http://1.2.3.4/api`)无法被网段范围命中的归属盲区。UI 的「测试资产」视图（按任务生产者过滤）不受影响。
+- **修复 worker 跨 work 回看工具被误删**：`search_all_worker_traces` / `get_worker_trace`（以及 `node_detail`）加进 worker 默认工具集后，被一段“收敛 worker 工具面”的旧迁移在启动时又解绑掉，导致 worker 实际拿不到这些工具。已把它们移出该解绑清单，并对已跑过旧迁移的库一次性补绑回 worker。
+- **修复 `/btw` 旁路提问偶发入库失败**：side_question checkpoint 落库前剥除 JSONB 不支持的 NUL(`\u0000`) 转义，避免含该字符的内容写入报错。
+
+### 触发器
+
+#### 修复的问题
+
+- **合并触发会话按任务去重任务描述/目标**：多任务合并触发时，同一任务的任务描述/目标不再重复拼进消息，避免长目标反复堆叠把上下文撑爆。
+
+### 贡献者
+
+- [@Autumn-27](https://github.com/Autumn-27)
+
+## [0.3.9] - 2026-09-11
+
+### Agent
+
+#### 新增的功能
+
+- 任务内主 Agent 支持**多会话**：可新建、切换、独立重置上下文，每个会话都能交互。
+- 支持持久化的 `/btw` **旁路提问**：不打断主线追问，问答落库，重启后仍在。
+- `spawn_task` 新增 `source_task_ids`，新任务可**只读继承**来源任务的资产与发现。
+
+#### 修改的功能
+
+- 关闭 worker 的跨 engagement 记忆并收敛其默认工具面：读上下文、跨 work 复盘属规划职责，worker 只管单条意图的执行与写回。
+- 精简 worker 默认提示词；`get_worker_output` 移除 `terminated` 与 `worker_name` 字段；精简 `insert_assets` / `list_assets` 的描述。
+
+#### 修复的问题
+
+- 修复 work 因**空转回合**提前中断的问题：模型有时会用一整轮只输出思考，既不给正文也不调工具，此时 harness 看到的是一次自然结束（`end_turn` 且无 `tool_use`），直接以 `completed` + 空总结收场——一条还没做完的意图就断在半路，表现为「任务正常结束但没有任何文字总结」。五层 LLM 重试一层都够不着它：它不是错误，同 provider 安全窗口重试的入口是"流失败"，熔断在 `err == nil` 时直接判成功，意图重跑只认 `model_error`；SDK 的空响应重试也够不着，因为那层以"有没有 yield 过事件"判空，而思考增量本身就是事件。现在 work 的 Stop 钩子会识别这种回合并注入一条续跑指令，让模型带着已经产出的思考继续执行下一步——刻意不选"原样重发"，因为这类空转通常由提示词与上下文形状决定，是稳定行为而非随机抽风，重发只会让模型再想一遍。
+- 次数复用 LLM 页「重试与退避」里的**空响应重试次数**（两者都在回答"模型完成了却没产出实质内容"，只是判据与手段不同），默认 2 次，填 `-1` 即关掉、退回原先"空转即收场"的行为。它是一条意图的**总量**上限而非连续次数：harness 自身已限死连续空转只推一次，只有真正发生过工具回合配额才刷新，所以这个数挡的是「工具 → 空转 → 推 → 工具 → 空转」这类循环把意图预算耗光。触发时日志记 `[work <worker> · #<意图>] 空转回合…注入续跑指令 (n/N)`。（该上游历史设计稿未包含在当前仓库中。）
+- 修复长对话下 `/btw` 的上下文预算与输入布局；非安全上下文（非 HTTPS 访问）降级生成旁路请求 ID。
+
+### 流量
+
+#### 新增的功能
+
+- 漏洞支持**关联多条流量证据**，可排序、加备注、按角色区分（请求/响应/佐证）。
+- 报告 Agent 会在写报告前**自动关联**相关流量证据。
+- 新增 Agent **流量绑定开关**，并补齐证据在 Agent 之间的交接。
+
+### 任务
+
+#### 新增的功能
+
+- 支持**会话级漏洞复测**：复测跑在独立 Agent 会话里，列表与详情显示运行状态。
+
+### 拦截
+
+#### 新增的功能
+
+- 审批记录新增**详情与执行审计**：可查看工具请求上下文、模型/规则初判、执行输出与参数指纹。
+
+### 资产
+
+#### 新增的功能
+
+- 任务测试资产支持 **DSL 搜索**。
+
+### LLM
+
+#### 修复的问题
+
+- 修复测试连接未补发自定义会话头，导致 opencode zen 返回 400 的问题。
+
+### 网络
+
+#### 新增的功能
+
+- MCP 的 HTTP 传输支持**跳过 TLS 证书校验**，便于接入自签证书的服务。
+
+### UI
+
+#### 新增的功能
+
+- 会话列表按 Agent 分组，支持展开收起与独立置顶；对话支持按 Agent 筛选。
+- 攻击链路图渲染压缩（digest）节点，并收缩其成员。
+
+#### 修复的问题
+
+- 修复登录凭据不同步导致的白屏。
+- 拦截提示文案改为明确标示「平台管控」，避免被误读成目标侧的防御。
+
+### 部署与更新
+
+#### 新增的功能
+
+- 支持**页面一键更新**：系统配置页新增「版本与更新」卡片，顶栏在有新版时亮出提示。流程为下载发布包 → 校验 `SHA256SUMS` → 冒烟测试 → 暂存 → 退出由守护脚本重新拉起完成换装，页面自动刷新。
+- 新增守护启动脚本 `start.sh` / `start.bat` 作为正式启动入口（发布包与 Docker 镜像均已带上，`install.sh` 不变），按退出码决定是否重新拉起，并负责把 SIGTERM 转发给 arnoex。校验与换装逻辑都在 Go 里，脚本保持傻瓜化。
+- 失败自动兜底：校验或冒烟不通过就丢弃、继续跑当前版本；新版连续 3 次启动失败则回滚上一版本。设置页另有手动回滚（注意数据库结构不会回退）。
+- 更新只认 GitHub 域名且强制 HTTPS，发布源不可配置；开发构建禁用一键更新。GitHub 查询结果缓存 30 分钟，避免顶栏提示耗尽 API 配额。
+
+#### 已知限制
+
+- Docker 下只换程序、不换镜像：工具链不会跟着升级，且重建容器会退回镜像自带版本，需要时仍用 `docker compose pull arnoex`。
+- 不同步发布包里的 `skills/`，新版新增的内置 skill 不会自动生效。
+- 更新即重启，会中断正在运行的任务。
+
+### 依赖
+
+#### 修改的功能
+
+- 升级 norma 至 v0.3.7。
+
+### 贡献者
+
+- [@Autumn-27](https://github.com/Autumn-27)
+- [@RuoJi6](https://github.com/RuoJi6)
+
+## [0.3.8] - 2026-09-09
+
+### LLM
+
+#### 新增的功能
+
+- LLM 页新增「重试与退避」标签页：五层重试的**次数**与**间隔**都可以配。一次模型调用的失败由内到外经过建连重试（SDK，流开始前的连接重置 / 超时 / 429 / 5xx）、空响应重试（SDK，正常结束却没有任何内容，仅 openai 格式）、同 provider 安全窗口重试（未向调用方交付任何输出前的断流重放）、轮询熔断（连续失败到阈值就冷却跳过）、意图重跑（worker 以 model_error 收场后整条意图重跑）五层，内层用尽才轮到外层。每层两个旋钮，语义统一：留空 = 用原本的默认次数与指数退避；填次数就用该次数；填间隔就把指数退避换成固定间隔；填 -1 = 关掉这层重试。前三层跟着端点走，可在每个模型配置里逐字段覆盖全局默认（只钉间隔的仍继承全局次数）；熔断与意图重跑是进程级语义，只有全局一份。保存后热生效，不需要重启。全部留空即当前行为，旧库升级后逐字节不变（新列默认 0、settings 键不存在即全默认）。连接测试刻意不带这些参数——它有 30s 硬超时，叠上用户配的重试只会把能用的端点测成超时失败。（该上游历史设计稿未包含在当前仓库中。）
+- 每个 LLM 配置支持自定义**会话头**（`session_header_key`）：非空时每次 LLM 请求都会带上该 HTTP 头，头值为当前运行的 session id（chat 会话为 `conv-<id>`、worker 为 `exp<x>-worker-i<intent>` 等），用于某些按 session-id 头做提示缓存 / 粘性路由的网关。实现上从请求 context 里读取 session id 注入，无需改 norma，同一共享 provider 也能按会话发出不同头值。旧库带迁移，前端 LLM 配置弹窗新增输入框。
+
+#### 修复的问题
+
+- 修复保存 LLM 配置时因会话头字段为空直接报 `23502` 的问题：该列是 `NOT NULL DEFAULT ''`，此前误套 `NULLIF($n,'')` 把未填写的会话头写成 NULL 触发非空约束，现按空串语义直接传参。
+
+### Agent
+
+#### 新增的功能
+
+- 墙钟超时改为**就地收尾**：依赖 norma v0.3.6，`MaxDuration` 到点会打断正在跑的工具并在活 ctx 上按收尾轮数续跑（写回已识别内容 + 总结，终态为 timeout），不再依赖 worker/planner 各自的 `maxDur+90s` 外部硬 ctx 把卡住的 run 直接杀成 `aborted_tools`。chat 走同一 harness 自动获得同样行为，mainagent 无 `MaxDuration` 不受影响。
+- 停摆兜底：planner 在心跳 / 无变动唤醒且全图已无任何 open 或 running 意图时，开场白改为停摆告警，明确告知无 worker 在跑、无排队方向，本轮必须产出一个或多个互不重复的新意图（不得产出 0 意图）。
+
+#### 修改的功能
+
+- worker 提示词重构：意图 / 启动指令 / 锚定资产原始 JSON 移入 system prompt，每轮重拼、绝不被 compaction 压掉，续跑也不依赖 transcript 首消息留存；启动 user 消息瘦身为仅全局态势 overview（可降级、容忍 stale）。代价是 system 混入 per-intent 数据、失去跨意图缓存复用，是「不丢意图」的刻意取舍。
+- 精简 planner / worker 默认正文并修正若干实战问题：planner 对 `recent_done` 按状态区分（blocked/exhausted 先查 trace 再决定，不当死路也不无脑重跑）、否定结论改为「观察 / 存疑、非定论」且采信前看 evidence、目标未达成且无 open/running 意图必须产出（硬底线）、深度优先于覆盖度；worker 否定类结论只写「观察 + 试探性读法」、判决权归 planner，跨意图线索写进 fact 的 summary 交规划者、不自己追。reseed 会把新默认作为新版本追加并切过去，用户自定义 / 旧版本保留在历史可回滚。
+- 收敛 work agent 默认工具集与资产写回提示：worker 只负责单条意图的执行与写回，读上下文 / 跨 work 复盘属规划职责，故从其默认工具移除 `list_facts` / `node_detail` / `list_companies` 及跨 work 检索（`search_all_worker_traces` / `list_worker_traces` / `get_worker_trace`），只留 `list_findings`（报漏洞前查重）+ `add_finding` / `record_fact` + `insert_assets` / `list_assets`；提示词删掉与 `insert_assets` schema 冲突的陈旧字段说明（`type=tech`/`on_url`/`props`）。旧库带一次性迁移剥离对应绑定，planner/main 的同名绑定不动。
+
+### 探索图
+
+#### 新增的功能
+
+- **探索图冷节点压缩（cold-digest）**：把老且长期不活跃的意图 / 事实折叠成 digest 节点在 `graph_overview` 里展示，原始节点永久保留、按 id 可完整还原（存储无损、只压呈现、折叠可逆）。冷热判定按逆向可达 + 任一活分支即热，配 R=6 轮防抖与连通分量分组；后台压缩（minor 折未覆盖冷块、major 回源重压合并碎片）带活跃度复核与冷却互斥，绝不上热路径也绝不覆盖已复活节点。概览侧提供 `cold_digests` 与按资产索引的 `cold_index`，`expand_digest` / `expand_index` 负责还原。关联 / 继承任务的概览同样复用其自身折叠视图，`expand_digest` 支持跨任务只读还原。`expand_digest` / `expand_index` 只给 planner 与 main agent，不给 worker。均带旧库迁移。
+- `graph_overview` 全量输出 `finding_list`：findings 是任务最高价值产物且单任务通常不多，改为在概览里全量带出（不像 facts 只给最近窗口），planner/worker 每轮即可一眼看全所有确认漏洞，无需再调 `list_findings`。每条精简为 `{id, summary, evidence?, from_intent?, assets?}`，其中受影响资产直接给可读内容（url / 域名 / ip:port）而非裸 id。
+
+#### 修改的功能
+
+- `graph_overview` 不再平铺 `hosts`：coverage 块移除 host 列表（大范围任务里每轮最多携带 500 个 host 字符串，对规划决策价值有限），只保留 `host_count`，具体主机按需 `list_assets` 查。新增顶层 `done_intents_total`（已结束意图总数），与被截断到 ≤15 的 `recent_done_intents` 平行，让 planner 去重时知道有无被截。
+
+### 工具
+
+#### 修改的功能
+
+- `add_company_scope` 默认绑定由 worker 改为 planner：定义企业资产范围属规划 / 主控 / Auto 的职责，worker 只执行探索。新库 seed 默认绑定为 mainagent/planner/auto，老库带一次性迁移。
+- planner 默认绑定 `list_assets`：现同时具备 `list_assets`（DSL 全库检索）与 `list_untested_assets`（范围内未测），老库一次性回填、不覆盖用户解绑。
+
+### 任务
+
+#### 新增的功能
+
+- 任务列表新增「运行中 Worker」列：统计该任务下 `state='running'` 的意图节点数，口径与任务详情页概览的「运行中 Worker」完全一致，无运行中 Worker 时显示 0。
+
+### 网络
+
+#### 新增的功能
+
+- 新增**全局出口代理**配置：所有目标流量可经统一的全局代理出网（http/https/socks5，支持 `user:pass`）。开启流量捕获时作为 MITM 记录代理的上游（流量照录再经代理出网，拦截与透传两条路径都走上游、不泄露源 IP）；关闭捕获时直接注入 agent 的 bash 环境与 WebFetch（`proxyEnv` 增加 `ALL_PROXY` 支持 socks5）。配置存于 settings KV 表（无需迁移），前端系统配置页新增「全局代理」卡片，与网络搜索代理、LLM 代理相互独立。
+
+### UI
+
+#### 修复的问题
+
+- 修正意图状态标签的语义错误：`exhausted`「已穷尽」→「预算耗尽」（实为达步数 / 时间预算被中途掐断、只写回部分结果，并非该方向已探尽）、`blocked`「被拦截」→「执行出错」（实为模型 / API / 网络故障重试用尽、意图基本没真正探成，并非目标 / WAF 拦截），并补上此前缺失的 `stopped`「已停止」（用户手动停止的 work）。
+
+### 依赖
+
+#### 修改的功能
+
+- 升级 norma 至 v0.3.4：MCP 工具输出增加截断与落盘（见 `651b961`），后续 v0.3.6 支撑墙钟就地收尾。
+
+### 贡献者
+
+- [@Autumn-27](https://github.com/Autumn-27)
+
+## [0.3.7] - 2026-08-31
+
+### LLM
+
+#### 新增的功能
+
+- 模型配置新增「输出上限」，并可选择上限用哪个请求字段名：上限限制单次回复最多生成多少 token，随每次请求发出，0（默认）= 不发送该字段、由服务端默认值决定；它与「上下文窗口」是两回事——后者是模型总容量，只在本地用来算压缩阈值，不出现在请求里。字段名开关仅对 `openai`（Chat Completions）格式有意义：空（默认）发 `max_tokens`，绝大多数兼容网关只认它；OpenAI 官方推理模型（o 系列 / GPT-5）反过来只认 `max_completion_tokens`，收到 `max_tokens` 会直接报 `unsupported_parameter`，这类端点需手动切到新字段。两种格式各自定死了字段名（Anthropic 为 `max_tokens`、Responses API 为 `max_output_tokens`），故非 openai 格式该开关置灰并在保存时清空。同时补上一条此前从未接通的链路：planner / worker / chat / 主 Agent / 目标拆解五处都没设过输出上限，openai 系压根不发、Anthropic 走 SDK 的 8192 兜底，光加配置项而不接这条线，填了数字也不会生效；现在取值与「流式输出」一样按配置每轮解析，故障转移切换后下一轮即生效。旧库升级后行为完全不变（新列默认 0 与空字段名）。
+- 后台点「测试」时把每次 HTTP 尝试的状态码与网关原始响应体打进服务端日志（响应体裁到 4K），便于诊断 401、额度文案、空帧、返回 HTML 页面等情况，不再只能看到 UI 折叠后的 ok / err。该日志不依赖「LLM 记录」开关。
+
+#### 修改的功能
+
+- 任务 LLM 配置链改为任何状态都可修改，不再限制「运行中 / 暂停 / 配置链耗尽」：任务结束（done / failed / timeout）后主 Agent 对话仍走这条链，链上模型出问题时原先既不能改也就没法继续交互。后端 HTTP 与 DB 事务两处终态拦截一并去掉，前端弹窗对终态任务也开放编辑与保存。终态任务保存时不再重开额度阻塞意图（那些意图会被挪到 open，既没有 worker 执行、也不再满足「重跑意图」的条件），想继续跑仍走重跑意图 / 新增目标，由它们把任务重新拉回运行态。
+
+### Agent
+
+#### 修改的功能
+
+- 「给运行中的 Worker 发消息调方向」改为复用已有的暂停 / 恢复 + transcript resume 机制，行为与主 Agent 对话一致：此前走的是一套自建的介入持久化协议，牵动调度屏障、恢复流程与十余处活动查询过滤。现在消息经下一轮输入注入，意图在专属 goroutine 里直接跑，不受 3 槽 worker 池限制、随发随跑；前端保留消息框并恢复「直接继续」按钮，发送改由 SSE 承载。无 DB schema 改动。取舍：消息仅存内存、不做崩溃恢复，且发消息时该任务可能瞬时超并发一个 worker（低频场景，可接受）。
+
+### 任务
+
+#### 修复的问题
+
+- 修复归档大型任务时内存耗尽（OOM）崩溃的问题：归档改为流式写入快照，不再把整个任务一次性读进内存；同时补齐冷归档路径上的三处恢复缺口——现代安装的流量只存在 SQLite 里，此前在 PostgreSQL 提交与 SQLite 提交之间崩溃会让已归档任务的流量滞留在热存储且无从恢复，现在无论有无历史目录都会写暂存日志，缺失的 `journal.json` 也按可丢弃处理。
+- 修复任务较多时系统卡顿的问题：加载对话与加载界面存在明显延迟。任务列表、任务上下文与探索记录的查询一并优化，前端的仪表盘、对话页与任务详情页同步减少了重复请求。
+
+### 资产
+
+#### 修改的功能
+
+- 去掉企业资产范围「最多 256 条规则」的限制：逐个 IP / 域名录入范围的企业很容易撞上这个上限，撞上之后只能拆成多个企业，而范围本身并不因为条数多就更慢。前后端与 demo mock 三处上限一并移除，单条规则仍限 1024 字符，请求正文 2 MiB 的上限保留作兜底（约合四五万条规则）。
+
+### 技能
+
+#### 修复的问题
+
+- 修复上传技能压缩包报「上传失败：zip: unsupported compression」的问题：Go 标准库只内置 Store / Deflate 两种解压器，压缩软件在非默认档位下写出的 bzip2、Zstandard 包一律解不开。现在补上这两种解压器（纯 Go 实现，不引新的外部依赖）；Deflate64 / LZMA / XZ / PPMd 等确实解不了的方式，以及加密压缩包，改为在解压前就报出中文提示，直接点名是哪个文件用了哪种压缩方式、该怎么重新打包，不再把底层英文错误甩给用户。
+- 修复技能内文件名校验把中文文件名判为非法的问题：路径校验原先是 `[A-Za-z0-9-_./]` 的 ASCII 白名单，压缩包里只要有一个中文命名的文件（`参考/说明.md` 之类），整包上传就会以「压缩包含非法路径」失败。改为 Unicode 黑名单：允许各种语言的文件名与空格，仍然拒绝控制字符、非法 UTF-8、零宽与双向控制字符（RLO 文件名伪装）、`\ % # ? * : " < > |` 以及 `..` / 绝对路径 / 空路径段，防目录穿越的行为不变。技能名同样放开——ASCII 仍限小写字母、数字与连字符（agentskills.io 规范），中文等非 ASCII 字母可直接作技能名，但不接受空格、点和路径分隔符。
+- 修复 Windows 压缩软件打出的中文包解压后文件名乱码或整包被拒的问题：这类 zip 不置 UTF-8 标志位、按 GBK 写文件名，现在按 GBK 兜底解码后再做路径校验。同时 `name: "中文技能"` 这种带引号的 frontmatter 也能正确取到技能名。
+
+### UI
+
+#### 新增的功能
+
+- 发现页新增「全部发现」平铺视图并设为默认，与原「按任务分组」视图通过页头 Tab 切换：分组视图要逐个任务展开才看得到漏洞，只想跨任务扫一眼列表时反而绕路。平铺视图是一张跨任务大表（每页 10/20/50/100 条），行为与分组视图完全一致——勾选导出、行内展开看证据与详细报告、行内改名称/类别/严重度、改处置状态、深入、删除。两个视图共用统计卡片与筛选条，切换不丢筛选，当前视图与筛选项一并记在本地；轮询只打当前视图，行内改动会同步写两边缓存，切过去不会看到过期数据。
+- 发现页新增「按资产」视图：左侧资产树（企业 → 根域名 / IP → 子域名 → 服务 → 接口，企业层只在资产确实有归属时才出现），右侧是选中节点整棵子树下的发现，与另外两个视图共用同一张表和同一批筛选条件。树只收有发现的资产，祖先链按需补齐（发现只挂在最深的接口上时，上面几层照样能拼出来），节点上的计数是子树聚合并按发现去重的；资产已删除或本就没关联资产的发现进「未关联资产」桶。与另外两个视图不同，资产视图不轮询——进入视图、改筛选、页内增删改发现、或点树上的刷新按钮时才查询，左树是导航结构，没必要每 5 秒重算。树上每层只显示相对上一层的增量（子域名去掉根域名后缀、服务显示 `https :443`、接口只显示路径），完整值在悬停提示与面包屑里；节点过多时整层丢弃接口/服务层级并给出提示，计数仍计入上层。
+
+#### 修复的问题
+
+- 修复手机端会话详情里会话记录被挤压看不全的问题：窄屏下折叠会话列表，把宽度让给记录本身。
+
+### 依赖
+
+#### 修改的功能
+
+- 升级 norma v0.3.2 → v0.3.3：新增 `Config.MaxTokensField`，让 OpenAI Chat Completions 的输出上限可以改发 `max_completion_tokens`（推理模型只认这个键）。两个键互斥、只发其中一个，默认仍是 `max_tokens`。
+- 升级 `golang.org/x/mod` v0.37.0 → v0.40.0，修复两处依赖安全告警。
+
+### 贡献者
+
+- [@Autumn-27](https://github.com/Autumn-27)
+- [@neouks](https://github.com/neouks)
+- [@begininvoke](https://github.com/begininvoke)
+
+## [0.3.6] - 2026-08-27
+
+### LLM
+
+#### 修复的问题
+
+- 修复「非流式」开关保存后重新打开又变回「流式」的问题（#69）：配置列表接口的 DTO 漏了 `streaming` 字段，响应从不返回它，前端读到 `undefined` 后一律回落成默认流式；实际写入与 DB 存储本无问题，只是读不回来。DTO 补回该字段（不加 `omitempty`，`false` 也必须出现在响应里）。
+- 测试连接改为校验模型确有回复、并按该配置真实的收发模式来测（#65）：此前只判 HTTP 是否成功，请求通但模型零回复（思考烧光预算 / 正文被安全策略吞掉 / 兼容层丢 `content`）也报「连接成功」，与会话里「不回话」的表现割裂；且测试恒走流式，非流式配置测的其实是另一条通道。现在空回复直接判失败、成功时在提示里展示模型回复，并把当前流式开关一并带入测试，让「测试通过」与「会话跑得通」保持一致。
+
+### Agent
+
+#### 修改的功能
+
+- `list_facts` 改为分页 + 关键词过滤，避免事实多时单次调用撑爆上下文（#74）：默认返回最新 20 条，支持 `limit`（上限 100）/ `before` 游标 / `q` 摘要关键词，返回 `{facts, total, has_more, next_before}`；单条 summary 过长按字数截断（全文仍走 `node_detail`）。worker / planner 提示词同步为分页语义。旧库通过一次性迁移把新参数 schema 刷进工具目录表（`SeedTool` 首插入only，否则工具管理页显示「无参数」）。
+
+### 工具
+
+#### 新增的功能
+
+- 「工具执行」页新增工具调用次数统计（#72）：工具栏「统计」按钮打开弹窗，按工具展示调用次数、占比与失败次数（次数降序）；沿用列表的任务 / 关键词筛选，统计整个结果集而非当前页，弹窗打开时才拉取。
+
+### 依赖
+
+#### 修改的功能
+
+- 升级 norma v0.3.1 → v0.3.2：修复 OpenAI 系响应里被静默丢弃的 reasoning/refusal（Responses 补 `reasoning_text`）、reasoning 字段三名去重、空响应（零内容块）有界重试、压缩边界切断工具配对导致的网关 400（同时修复已烤进 transcript 的存量孤儿）。
+
+### 贡献者
+
+- [@Autumn-27](https://github.com/Autumn-27)
+
+## [0.3.5] - 2026-08-25
+
+### LLM
+
+#### 新增的功能
+
+- 每个 LLM 配置支持流式/非流式切换（默认流式）：开走流式 SSE；关走真·非流式（`stream:false`、一次性返回完整 JSON），可绕开部分网关糟糕的 SSE 实现（空帧、思考字段丢帧），代价是失去运行中的实时进度与实时 Token 计数。worker / planner / mainagent / chat / goals 均按当前激活配置动态取值；`llmpool` / `llmrec` / 任务运行时三层 Provider 包装均兼容非流式；`llm_profiles` 新增 `streaming` 列并 `ALTER` 补旧库（默认 `true`，旧配置无感）。
+- 支持 OpenAI Responses API 格式的 LLM 配置：每个配置新增第三种格式 `openai-responses`（打 `POST /v1/responses`），与 Chat Completions / Anthropic 并列；`BaseURL` 归一化、默认模型 `gpt-5`；`llm_profiles` 的 `format` 约束加入 `openai-responses` 并幂等迁移补旧库；前端格式下拉新增「OpenAI (Responses API)」。依赖升级 norma v0.3.1（含 `reasoning_content` 回传修复）。
+- 录制 LLM 请求/响应 HTTP 原文：在 HTTP transport 层捕获真实 wire body，保留归一化视图看不到的工具 schema、`tool_use` 块与原始 SSE 帧；norma 内部重试的多次尝试逐次保留；`llm_records` 新增 `raw_request` / `raw_response` 两列并 `ALTER` 补旧库；录制页详情面板增加「原文」视图切换与请求/响应复制按钮（兼容非安全上下文的 `execCommand` 回退）。
+
+### 对话
+
+#### 修改的功能
+
+- 会话列表多选改为「多选」模式开关：默认列表不再常驻每行勾选框（观感更干净），表头改为「共 N 个 + 多选」按钮；点「多选」进入选择模式（勾选框、全选、批量删除），「完成」退出并清空选择，批量删除全部成功后自动退出（有失败则留在选择模式便于重试）；单条重命名 / 置顶 / 删除仍走每行 ⋯ 菜单。
+
+### UI
+
+#### 修改的功能
+
+- 任务管理、会话操作与流量查看体验增强（#57）：任务列表列排序偏好可持久化记忆、行内重命名改用图标直接触发（不再经菜单）、抽屉（sheet）交互与流量查看细节优化。
+
+#### 修复的问题
+
+- Worker 资产标签只显示域名与 IP，并正确处理空标签的场景。
+
+### Agent
+
+#### 新增的功能
+
+- planner 判目标时新增「量化验收核对」：目标含可量化验收条件（资产测试覆盖度达到 X%、拿到 N 个 flag、获得某权限）时，`prove_goal` 前必须核对 `graph_overview` 的实测值（`coverage.pct`、findings 计数等），实测未达标则禁止 `prove_goal`、改为派意图补足差距，不得以「主要部分已完成/大体达成」为由提前标 met。修复了目标要求覆盖度 100%、实测仅 40% 却被判完成的问题。
+
+#### 修改的功能
+
+- 重写 planner 提示词中「本轮 0 意图」的判定依据：原文将 0 意图描述为「最常见、最重要的原则」，会让规划者在目标未达成、范围内仍有未测面时过早收手。现改为只在两种具体情况下才应产出 0 意图——① 想到的方向都已被 open/running/recent_done 意图覆盖；② 下一步依赖当前正在运行的 work 的产出、而产出尚未出现（应等其跑完、图更新后的下一次唤醒再规划）。并补充反向约束：确有未被覆盖且不依赖在跑 work 的新方向、或目标未达成且仍有未测面时，不要因「0 意图常见」而收手。
+- 强化 worker 提示词中「否定结论的证据门槛」：对「不可注入/端口关闭/无登录入口」等可能让规划者放弃一整条方向的否定结论，要求下结论前先穷尽该意图内的合理手段（换编码/参数/路径/方法）；手段未走完或证据偏弱一律标 `confidence=inferred`，避免用轻率的 `observed` 否定把整条路线焊死（任务早期的错误否定尤其会把方向带偏且难以自愈）。
+- 上述 planner / worker 默认提示词变更通过一次性迁移（`reseedPlannerPrompt` / `reseedWorkerPrompt`，各带 settings flag 守卫）追加为新版本并切为当前版本；旧版本保留在版本历史中，自定义过提示词的用户可在版本记录里恢复。
+
+### 运维
+
+#### 新增的功能
+
+- 新增 `reset-password.sh` 重置管理员（用户名固定 `ARNOEX`）密码：支持 local / docker 两种部署，连接信息可显式指定或自动从 `--dsn`/`$ARNOEX_PG_DSN`/`config.json` 读取；在库内用 `pgcrypto` 生成与后端登录兼容的 bcrypt 哈希并写回 `settings.auth.password_hash`，重置后无需重启服务。密码经环境变量传入、不进入进程 argv，并做转义防注入。
+
+### 贡献者
+
+- [@Autumn-27](https://github.com/Autumn-27)
+- [@neouks](https://github.com/neouks)
+
+## [0.3.4] - 2026-08-24
+
+### UI
+
+#### 新增的功能
+
+- 任务列表勾选多个任务后可批量修改分类，目标分类支持「未分类」以将任务移出当前分类；整批写入在一个事务内完成，失败项只会是勾选后已被删除的任务。
+
+#### 修改的功能
+
+- 新建任务的「任务分类」由下拉选择改为可搜索输入框：输入即过滤已有分类，库里没有的名称回车（或点下拉里的「创建」）即时新建并选中，选中项以可移除的 tag 展示；仍限单个分类。
+
+### 对话
+
+#### 修复的问题
+
+- 修复会话已选定 LLM 配置、但全局无激活配置时，发送消息被「LLM 未配置，无法对话」拦截的问题。发送前的检查原本只看全局激活配置，而实际执行会优先用会话所选配置，两处解析逻辑不一致；现统一为同一套（会话/Agent 绑定优先，全局兜底）。
+- 无法对话时的提示按状态细分：完全没有配置提示「添加配置」，有配置但未激活提示「激活或为本会话指定一个配置」，不再一律显示「未配置」，便于定位。
+
+### Agent
+
+#### 新增的功能
+
+- 目标已全部达成的任务，主 Agent 经 `add_intent` 下发的意图可被 Worker 直接领取执行、跑完即止：此时 Planner 不再运行（任务无 open 目标即不进规划），避免其重判目标达成而取消刚下发的意图；frontier 抽干后任务回到已完成。主 Agent 下发意图前会依据意图内容反问用户是否将其登记为正式目标，登记则任务恢复常规自主规划。
+
+#### 修改的功能
+
+- `get_worker_trace` / `get_task_worker_trace` 的 `step_ids` 超过一次上限（5 个）时不再直接报错，改为返回前 5 步的完整内容，并在结果中通过 `returned_step_ids` / `omitted_step_ids` / `notice` 告知本次取了哪些、还有哪些未取，并提示「若已足够则无需再取」。传入的重复与非法 id 会先去重、剔除后再计数。
+
+#### 修复的问题
+
+- 任务列表改为按任务 id 降序（最新创建在最前），替换原先的按创建时间排序。同一时刻创建的多个任务时间戳相同、排序不稳定，配合每 10 秒轮询和内存 map 的随机遍历，会导致它们在列表里频繁互换位置。
+
+### 资产
+
+#### 修复的问题
+
+- 修复企业归属重算被单行脏数据打挂：`assets.ip` 存了主机名（Agent 或资产 API 写入）时，`a.ip::inet` 会抛 `22P02`，导致新增/修改企业资产范围和删除企业全部失败并回滚。改用安全转换 `try_inet()`，非法值跳过而不是中断整条语句。
+- 无法解析的 `ip` 不再静默跳过：企业范围保存后会明确提示有多少条资产的 `ip` 不是合法 IP（含具体 id 和取值），提醒这些资产不会被 IP/CIDR 规则归属；同一信息也写入服务端日志，覆盖没有前端响应的路径（删除企业、scopesentry 同步、Agent 写入）。
+- 任务测试范围的 IP/CIDR 匹配同步改用 `try_inet()`，替换原先只检查字符集的正则守卫（`abc.def` 这类全 hex 字母的主机名此前仍会漏过并触发同样的报错）。
+
+#### 修改的功能
+
+- `ip`、`service`、`endpoint` 资产的 `ip` 字段不再接受主机名：`insert_assets` 和资产 API 会逐条返回带 `index` 的错误，并直接给出改正方法（改用 `type=subdomain` 填 `domain`，或先解析 A/AAAA 记录），Agent 可据此自行修正后重插。同批次中的其他资产不受影响，照常入库。
+
+### 贡献者
+
+- [@neouks](https://github.com/neouks)
+
+## [0.3.3] - 2026-08-23
+
+### Worker
+
+#### 新增的功能
+
+- 运行中的 Worker 支持单项暂停、恢复和取消；暂停保留意图、事实与漏洞，取消会在执行退出后事务性清理当前意图及其直接产物。
+- 增加 `paused` 意图状态、执行栅栏和具名终止原因，防止暂停、取消或任务删除后出现迟到黑板写入。
+- 增加可选任务并发上限；新建、恢复、漏洞深入和队列补位统一通过持久化 FIFO 准入路径。
+
+#### 修改的功能
+
+- Worker 单次运行墙钟默认时长由 600 秒调整为 1200 秒；超时任务复活后在下一次真实执行时重新计时。
+- Worker、Planner 和主 Agent 的真实执行状态统一驱动任务状态徽标，修复 Worker 运行时仍显示“空闲”的问题。
+- Worker 会话保留单项控制和当前会话 Token 汇总，模型名称移动到当前会话标题右侧展示。
+
+#### 删除的功能
+
+- 删除 Worker 多选、全选及批量暂停/继续界面，同时移除 Worker 批量控制 API 和 Mock 契约。
+- 删除 Worker 列表行中的 Token 徽标与 Tooltip，底层完整 Token 账本和任务聚合接口继续保留。
+
+### LLM
+
+#### 新增的功能
+
+- 任务支持有序 LLM 配置链；明确识别供应商额度不足时自动切换下一配置，并持久化当前配置、耗尽状态和错误摘要。
+- 运行中和暂停任务支持编辑完整配置链、调整顺序和手动切换当前配置，从下一次 LLM 调用生效。
+- 自动切换、手动切换和全链耗尽写入结构化系统活动，并通过任务活动流弹出可去重提醒。
+- 增加任务角色模型解析接口，统一解析 Main Agent、Planner 和 Worker 下一次调用使用的配置与模型。
+- 增加可选的全局 LLM Pool，支持配置调用顺序、指定模型失败兜底、健康状态、冷却恢复和手动重置。
+- 增加始终开启的 LLM 用量账本，按任务、会话、模型和配置聚合输入、输出及缓存 Token。
+
+#### 修改的功能
+
+- 目标拆解、Planner、Worker 和主 Agent 共享任务级 LLM runtime（解析优先级见下）。
+- 故障转移只响应明确的额度、余额或账单错误；普通限流、鉴权、网络、服务端和上下文错误不会错误切换。
+- LLM 配置页改为配置卡片列表和右侧抽屉编辑，并提供 Pool 轮询顺序、优先级、排除项、健康状态和恢复操作。
+- 配置链耗尽信息支持窄屏换行；当前模型由会话列表图标改为当前会话标题旁的文字标签和完整 Tooltip。
+- 任务内各角色解析 LLM 的顺序调整为「Agent 绑定 → 任务配置链 → 全局」：显式绑定模型的角色始终跑在该模型上，未绑定角色才落到任务链，任务链为空时再落到全局。
+- 出站代理留空即直连，不再回退 `HTTP_PROXY`/`HTTPS_PROXY` 环境变量（显式 `ARNOEX_LLM_PROXY` 不受影响）；代理输入支持带账号密码的 `socks5://user:pass@host:port`。
+
+#### 修复的问题
+
+- 提交前（尚未产出任何输出）的瞬时流式失败在同一 provider 上安全退避重试，显著减少「只跑了一两个工具就中断、无总结、终态 `model_error`」的情况；额度耗尽、上下文过长和 4xx 确定性错误不重试，仍分别交由故障转移与压缩恢复处理。
+
+#### 删除的功能
+
+- 删除会话列表中的 LLM 图标式标识，避免与 Worker 状态图标混淆。
+
+### UI
+
+#### 新增的功能
+
+- 任务支持全局分类的创建、重命名、删除和筛选；新建任务可直接选择分类。
+- 增加全局任务模板 CRUD 和右侧管理抽屉；新建任务可加载预设描述与目标，也可将当前内容另存为模板。
+- 新建任务支持关联多个来源任务和多个企业资产范围；企业范围通过单个多行文本框自动识别域名、URL、IP、CIDR、ICP 和企业关键词。
+- 任务测试资产支持实时新增和删除，记录人工、企业、继承或 Agent 发现等来源；Worker 会话标题旁显示当前测试资产及来源摘要。
+- 发现页按任务分组并提供组内独立分页，支持为漏洞填写描述并创建高优先级深入意图。
+- 对话支持重命名、置顶、取消置顶和删除；任务列表支持当前页批量暂停与继续。
+- 流量详情和工具执行详情改为右侧抽屉；HTTP 报文补齐 `Host` 并高亮请求行、状态码、Header、JSON 和标记语言正文。
+- 任务列表操作列新增「详情」与「暂停/继续」按钮；会话发送键位可在系统设置中配置（`Enter` / `Cmd+Enter` 等），Web 搜索区新增代理输入框。
+- 会话标题右侧徽标改为显示 LLM 配置名称，模型 ID 移至 hover Tooltip；任务可设置可选名称，任务列表新增名称列与搜索（空则回退到描述）。
+- 技能页增加使用次数、最近使用时间和缺失依赖统计，便于定位未生效或未安装的技能。
+
+#### 修改的功能
+
+- 任务标题改为可聚焦详情链接；任务资产、企业资产、发现任务组和组内漏洞使用服务端真实分页、稳定排序与精确总数。
+- 新增企业改用右侧抽屉，范围录入统一为多行文本并提供实时识别、校验和类型预览。
+- 主 Agent 输入框支持自动增长、`Enter` 发送、`Shift+Enter` 换行，并避免中文输入法组合态误发送。
+- Agent 预览、任务报告和相关详情统一使用共享 Markdown 渲染；删除确认、长错误和移动端抽屉宽度统一修复。
+- 任务模板选择框以模板名称显示和搜索、以模板 ID 提交；恢复系统原始字体尺寸，应用版本统一显示为 `0.3.3`。
+- 任务总计和当前会话 Token 只高亮输入、缓存读取和输出数值；发送按钮使用更简洁的上箭头图标。
+- 任务总览的测试范围显示企业名称而非 ID。
+
+#### 修复的问题
+
+- 含点号的普通文本不再被误判为 ICP 备案号。
+- 修复变量目录中与全局运行时变量（如 `{{.Now}}`）撞名，导致 Agent 编辑器变量列表渲染出重复 key 的问题。
+
+#### 删除的功能
+
+- 删除任务卡片独立“进入”按钮，统一点击任务标题进入详情。
+- 删除仪表盘“新建任务”按钮、新增企业的 Logo URL 输入项，以及发现页顶部和任务分组中的漏洞数量 Badge。
+- 撤销全局字体增大 10% 的样式，并删除会话列表中的 Worker 选择框、模型图标和行级 Token 统计。
+
+### Agent
+
+#### 新增的功能
+
+- 新任务可直接关联多个已有任务，实时只读继承直接来源任务的目标、事实、漏洞、已完成意图、资产范围和黑板上下文。
+- 黑板读取工具支持按需查询来源任务节点、事实、漏洞和执行轨迹；继承节点带来源标记且所有写工具拒绝修改。
+- 企业范围工具支持域名、URL、IP、CIDR、ICP 和企业关键词；关键词仅作为 Agent 范围提示，不参与资产自动归属。
+- 漏洞深入操作会在原任务创建带资产锚点和 `derived_from` 边的高优先级人工 Worker 意图。
+- 总览新增「目标管理」卡片，支持人工查看、新增、修改和删除目标；新增或修改会通知 Planner 并复活任务，删除硬删目标节点（级联删边与锚点）但不复活。
+- 主 Agent 默认获得 `steer_work` 工具，可对运行中的 Worker 实时注入纠偏指令而不打断、不丢失进展（仍校验意图归属本任务）。
+
+#### 修改的功能
+
+- 来源任务意图不进入新任务 frontier，新任务继续使用独立 exploration、执行队列、工作目录和对话历史。
+- 删除运行中的意图不再销毁数据：改为停到 `stopped`、要求填写删除原因、把原因作为事实挂到该意图并写入 payload，规划者按 `cancelled` 触发感知（保留意图内容与原因）。
+- 主 Agent 对话改为服务端活动流驱动，发送失败可恢复输入；打开会话时自动贴底并在详情懒加载后保持最后回复可见。
+- 任务暂停会终止当前 Main Agent、Planner 和 Worker 调用，但不阻止暂停期间用户主动发起新的主 Agent 编排会话。
+- 取消、关闭和流式中断统一保留真实终止原因、已生成内容、运行轮数、耗时、Token 与未返回工具调用。
+
+#### 删除的功能
+
+- 删除主 Agent 客户端乐观消息回显，避免暂停、失败或并发活动下出现重复消息和跨会话串流。
+
+### 约束
+
+#### 新增的功能
+
+- 目标拆解阶段先抽取操作约束（allow/deny）再拆目标，主 Agent 运行时可补充；约束按最高优先级注入 Planner 与 Worker 系统提示，去偏后多样性与拓面探索显式服从约束。
+- 总览新增「约束管理」卡片与增删改接口；约束注入范围可按 Planner / Worker 分别开关（默认都开，每轮读取、即时生效）。新表 `task_constraints` 使用 `CREATE TABLE IF NOT EXISTS`，旧库自动补建。
+
+### 拦截
+
+#### 新增的功能
+
+- 命令拦截在正则/字符串规则之外新增模型兜底审批：一条规则都未命中时由模型做 `ALLOW`/`ASK`/`DENY` 语义判定，失败回退动作与审批超时动作可配置；拦截页拆分「拦截规则 / 模型配置」两个 Tab，模型判定结果标注 `[模型]` 前缀与理由。
+
+#### 修复的问题
+
+- 加固裁判输出解析，避免正确的 `DENY` 判定被误当作放行。
+
+### 流量
+
+#### 修改的功能
+
+- 流量录制改为整条 exchange 落 SQLite（大正文溢出到按 hash 去重的 blob 桶），文本正文建 trigram 全文索引，支持任意子串与中文搜索；删除退化为单条 SQL 事务，从数小时降到毫秒级且期间不再停摆录制。新增大 body 流式下载与 `traffic_search` 全文参数；旧文件树数据免迁移，仍可读、可搜、可删。
+
+### 任务与资产
+
+#### 新增的功能
+
+- 创建任务新增「资产覆盖度功能」开关（默认开）：关闭后不计算与展示覆盖度、态势图只显示资产、不自动累积 `task_scope`，相关工具从 Planner / 主 Agent 剔除；企业关联不受此开关影响。
+- `insert_assets` 每条资产新增 `related` 标记（默认 `true`）：仅在开启覆盖度时生效，`false` 只入共享资产库、不计入本任务覆盖度（如顺带发现的旁站或无关资产）。
+- 企业范围和任务测试资产统一支持域名、URL、IP、CIDR、ICP 与关键词文本识别；域名/IP 可创建或复用全局资产，CIDR/ICP/关键词保留为任务范围上下文。
+
+### 构建
+
+- `build.sh --release` 支持一次构建 Linux amd64/arm64、macOS amd64/arm64 和 Windows amd64，并生成带 `skills/`、配置示例和 README 的 zip 发布包。
+- 使用 Go linker 去除调试信息并生成 zip 发布包；UPX 改为显式可选，避免其自解压 ELF 在部分 Linux 环境启动时发生段错误。
+- Release Workflow 对 Linux amd64 二进制执行启动冒烟测试，并随发布包提供 `SHA256SUMS`。
+
+### 贡献者
+
+- [@neouks](https://github.com/neouks)
+
+## [0.3.2] - 2026-08-20
+
+### Added
+
+- 新建任务支持关联多个已有任务，实时、只读继承直接来源任务的事实、漏洞、已完成意图、资产范围和黑板上下文；新任务仍使用独立的执行队列、工作目录和会话历史。
+- 任务支持有序 LLM 配置链。明确识别到供应商额度不足时自动切换到下一配置，并持久化当前配置、耗尽状态和结构化审计活动。
+- 运行中和暂停任务支持编辑 LLM 配置链、调整顺序及手动切换当前配置；自动切换、手动切换和全链耗尽会在任务详情页提示。
+- 运行中的 Worker 支持暂停、恢复和取消。暂停保留黑板数据，取消会在 Worker 停止写入后事务性清理该意图及其直接产出的事实、漏洞和执行记录。
+- 删除任务可选择同时清理关联资产、流量、漏洞和任务落地文件，并增加删除屏障、并发保护和可审计的删除统计。
+- 增加可选的任务并发上限；达到上限的新任务按 FIFO 排队，并在运行槽位释放后自动启动。
+- 增加任务资产分页、公司资产分页、任务分类统计及分页意图 Mock 契约。
+- 增加 `build.sh` 单二进制构建脚本，支持静态前端导出、资源嵌入、跨平台目标和构建版本注入。
+
+### Changed
+
+- 任务级显式 LLM 配置链与现有全局 LLM Pool 并存；显式链继续采用严格的额度故障转移语义，无显式链时沿用 Agent 绑定和全局配置规则。
+- 主 Agent 输入框支持自动增长的多行输入，`Enter` 发送、`Shift+Enter` 换行，并避免中文输入法组合态误发送。
+- Planner、Worker 和主 Agent 共享任务级 LLM runtime；任务链使用候选模型中最小上下文窗口作为安全压缩阈值。
+- 任务详情页按真实 LLM 调用状态展示运行、空闲和暂停状态；来源任务的事实、漏洞、意图、资产引用和图谱节点统一标记来源并保持只读。
+- Agent 预览、任务报告和相关详情视图统一使用共享 Markdown 渲染组件。
+- LLM 模型配置采用卡片和抽屉交互，模型列表在抽屉内支持独立滚动。
+- 任务暂停不再拦截主 Agent 对话：主 Agent 编排会话独立于任务暂停，暂停中仍可继续发送新消息（暂停只终止当前进行中的那一轮）。
+- Worker 单次 run 的墙钟默认时长由 600 秒调整为 1200 秒。
+
+### Fixed
+
+- 移除主 Agent 控制台的乐观回显，改为纯服务端数据渲染，修复暂停或发送失败等场景下消息错乱、串入其他会话内容的问题。
+- 打开主 Agent 会话默认滚动到底并完整显示最后一条回复：最后一条回复的完整内容懒加载展开后自动贴底，不再被顶出屏幕。
+- 修复暂停任务后主 Agent 会话仍继续运行，以及编排 Agent 暂停任务时未同步停止主 Agent 的问题。
+- 修复任务完成、Planner、Worker 或主 Agent 实际运行时，任务状态徽标与操作按钮状态不同步的问题。
+- 修复 Worker 取消、任务删除和并发写入之间可能产生迟到黑板写入或残留文件的问题。
+- 修复 Markdown 预览失效、删除确认长文本溢出、移动端宽度和部分任务详情按钮未对齐的问题。
+- 为所有 Agent 取消路径增加具名终止原因，活动详情可显示取消方、终态、运行轮数、耗时、Token 使用量和未返回的工具调用。
+- 修复后端关闭时父 context 可能抢先覆盖具名 `shutdown` 原因的竞态，以及中文活动摘要按字节截断导致乱码的问题。
+- 修复带部分流式输出的取消事件丢失真实终止原因的问题，同时保留取消前已生成的内容。
+
+### 贡献者
+
+- [@Autumn-27](https://github.com/Autumn-27)
+- [@neouks](https://github.com/neouks)
+
+[Unreleased]: https://github.com/Arnoedxd/Arnoex/compare/v1.1.0...HEAD
+[0.3.10]: https://github.com/Autumn-27/ARTEX/compare/v0.3.9...v0.3.10
+[0.3.9]: https://github.com/Autumn-27/ARTEX/compare/v0.3.8...v0.3.9
+[0.3.8]: https://github.com/Autumn-27/ARTEX/compare/v0.3.7...v0.3.8
+[0.3.7]: https://github.com/Autumn-27/ARTEX/compare/v0.3.6...v0.3.7
+[0.3.6]: https://github.com/Autumn-27/ARTEX/compare/v0.3.5...v0.3.6
+[0.3.5]: https://github.com/Autumn-27/ARTEX/compare/v0.3.4...v0.3.5
+[0.3.4]: https://github.com/Autumn-27/ARTEX/compare/v0.3.3...v0.3.4
+[0.3.3]: https://github.com/Autumn-27/ARTEX/compare/v0.3.2...v0.3.3
+[0.3.2]: https://github.com/Autumn-27/ARTEX/compare/v0.3.1...v0.3.2

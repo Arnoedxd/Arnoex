@@ -76,12 +76,12 @@ func TestBashForegroundBackgroundAndTaskLifecycle(t *testing.T) {
 	cfg := Config{
 		WorkingDir: dir,
 		OutputDir:  filepath.Join(dir, "cmd-output"),
-		BashEnv:    []string{"ARTEX_TEST_ENV=eino_ok"},
+		BashEnv:    []string{"ARNOEX_TEST_ENV=eino_ok"},
 		Tasks:      tm,
 	}
 	bash := NewBashTool(cfg)
-	out, err := bash.InvokableRun(context.Background(), `{"command":"echo hello_artex"}`)
-	if err != nil || !strings.Contains(out, "hello_artex") {
+	out, err := bash.InvokableRun(context.Background(), `{"command":"echo hello_arnoex"}`)
+	if err != nil || !strings.Contains(out, "hello_arnoex") {
 		t.Fatalf("Bash foreground: out=%q err=%v", out, err)
 	}
 

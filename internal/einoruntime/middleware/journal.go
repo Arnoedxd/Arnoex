@@ -6,11 +6,11 @@ import (
 	"strings"
 	"sync/atomic"
 
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	"github.com/cloudwego/eino/adk"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/compose"
 	"github.com/cloudwego/eino/schema"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
 )
 
 // ToolJournalRecorder receives durable before/after records for tool calls. The

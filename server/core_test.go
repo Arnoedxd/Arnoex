@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jaykwok/artex/db"
+	"github.com/Arnoedxd/Arnoex/db"
 )
 
 // TestCoreTaskLifecyclePG exercises the migrated core (tasks/exploration on PG)

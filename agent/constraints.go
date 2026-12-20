@@ -3,7 +3,7 @@ package agent
 import (
 	"strings"
 
-	"github.com/jaykwok/artex/db"
+	"github.com/Arnoedxd/Arnoex/db"
 )
 
 // constraintBlock renders this task's operation constraints (task_constraints) as a

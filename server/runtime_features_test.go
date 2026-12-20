@@ -14,9 +14,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/jaykwok/artex/db"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
-	"github.com/jaykwok/artex/traffic"
+	"github.com/Arnoedxd/Arnoex/db"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
+	"github.com/Arnoedxd/Arnoex/traffic"
 )
 
 func TestBrowserImportAuthenticatedRoute(t *testing.T) {

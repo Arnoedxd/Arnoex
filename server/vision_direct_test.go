@@ -13,14 +13,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Arnoedxd/Arnoex/agent"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"
-	"github.com/jaykwok/artex/agent"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
 )
 
 func TestDirectVisionProfileDefaultGatingAndUploads(t *testing.T) {
-	t.Setenv("ARTEX_DB_PATH", filepath.Join(t.TempDir(), "vision.sqlite"))
+	t.Setenv("ARNOEX_DB_PATH", filepath.Join(t.TempDir(), "vision.sqlite"))
 	m, err := NewManager(t.TempDir(), "")
 	if err != nil {
 		t.Fatal(err)
@@ -161,7 +161,7 @@ func TestMeterToolPreservesEnhancedInvokableTool(t *testing.T) {
 }
 
 func TestSyncBrowserMCPProxyStealthCDPAndLegacy(t *testing.T) {
-	t.Setenv("ARTEX_DB_PATH", filepath.Join(t.TempDir(), "browser-proxy.sqlite"))
+	t.Setenv("ARNOEX_DB_PATH", filepath.Join(t.TempDir(), "browser-proxy.sqlite"))
 	m, err := NewManager(t.TempDir(), "")
 	if err != nil {
 		t.Fatal(err)

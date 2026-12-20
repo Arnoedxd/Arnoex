@@ -11,8 +11,8 @@ import (
 	"strings"
 	"sync"
 
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
-	"github.com/jaykwok/artex/internal/tooloutput"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
+	"github.com/Arnoedxd/Arnoex/internal/tooloutput"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"
 )

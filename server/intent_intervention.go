@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jaykwok/artex/db"
+	"github.com/Arnoedxd/Arnoex/db"
 )
 
 const maxWorkerMessageBytes = 64 << 10

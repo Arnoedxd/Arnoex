@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 )
 
 type outputWriter struct {

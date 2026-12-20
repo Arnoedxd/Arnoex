@@ -14,12 +14,12 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/jaykwok/artex/agent"
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/intercept"
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
-	"github.com/jaykwok/artex/internal/einoruntime/trace"
-	"github.com/jaykwok/artex/sidequestion"
+	"github.com/Arnoedxd/Arnoex/agent"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/intercept"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/trace"
+	"github.com/Arnoedxd/Arnoex/sidequestion"
 	"github.com/cloudwego/eino/schema"
 )
 

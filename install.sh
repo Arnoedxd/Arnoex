@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# ARTEX 安装脚本：① 全部 Docker  ② 本地编译运行
+# ARNOEX 安装脚本：① 全部 Docker  ② 本地编译运行
 set -euo pipefail
 cd "$(cd "$(dirname "$0")" && pwd)"
 . ./scripts/version.sh
-export ARTEX_VERSION="$ARTEX_BUILD_VERSION"
+export ARNOEX_VERSION="$ARNOEX_BUILD_VERSION"
 
 info(){ printf '\033[36m[*]\033[0m %s\n' "$*"; }
 ok(){   printf '\033[32m[+]\033[0m %s\n' "$*"; }
@@ -43,14 +43,14 @@ install_docker(){
   info "从源码构建镜像并启动（首次构建需几分钟）…"
   docker compose up -d --build
   ok "启动完成 → http://localhost:8787"
-  info "查看日志：docker compose logs -f artex"
+  info "查看日志：docker compose logs -f arnoex"
 }
 
 # ── ② 本地编译运行 ──────────────────────────────
 install_local(){
   info "SQLite 随程序内嵌，无需安装数据库服务。"
   if [ ! -f config.json ]; then
-    printf '%s\n' '{"database":{"path":"data/artex.sqlite"}}' > config.json
+    printf '%s\n' '{"database":{"path":"data/arnoex.sqlite"}}' > config.json
     ok "已生成 config.json"
   else
     info "沿用已有 config.json（数据库配置项为 database.path）。"
@@ -66,19 +66,19 @@ install_local(){
     ( cd web && npm ci && npm run build:static )
     rm -rf server/webui/dist && mkdir -p server/webui/dist && cp -R web/out/. server/webui/dist/
     info "编译内嵌单二进制…"
-    CGO_ENABLED=0 go build -tags embedui -trimpath -ldflags "-X main.version=$ARTEX_BUILD_VERSION" -o artex ./cmd/artex
+    CGO_ENABLED=0 go build -tags embedui -trimpath -ldflags "-X main.version=$ARNOEX_BUILD_VERSION" -o arnoex ./cmd/arnoex
   else
     warn "未检测到 npm：将编译**不内嵌前端**的后端（前端需另跑 npm run dev）"
-    CGO_ENABLED=0 go build -ldflags "-X main.version=$ARTEX_BUILD_VERSION" -o artex ./cmd/artex
+    CGO_ENABLED=0 go build -ldflags "-X main.version=$ARNOEX_BUILD_VERSION" -o arnoex ./cmd/arnoex
   fi
-  ok "编译完成 → ./artex"
+  ok "编译完成 → ./arnoex"
 
   info "启动…（Ctrl-C 退出）"
   exec ./start.sh
 }
 
 echo "=============================="
-echo "  ARTEX 安装"
+echo "  ARNOEX 安装"
 echo "  1) 全部 Docker 安装"
 echo "  2) 本地运行（go 编译）"
 echo "=============================="

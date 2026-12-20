@@ -6,14 +6,14 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/internal/einoruntime/checkpoint"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/checkpoint"
 )
 
 func TestArchiveV4SessionPackageRoundTrip(t *testing.T) {
 	ctx := t.Context()
 	dir := t.TempDir()
-	t.Setenv("ARTEX_DB_PATH", filepath.Join(dir, "test.sqlite"))
+	t.Setenv("ARNOEX_DB_PATH", filepath.Join(dir, "test.sqlite"))
 	m, err := NewManager(dir, "")
 	if err != nil {
 		t.Fatal(err)

@@ -11,14 +11,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Arnoedxd/Arnoex/agent"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/checkpoint"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
+	"github.com/Arnoedxd/Arnoex/llmrec"
 	"github.com/cloudwego/eino/components/model"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"
-	"github.com/jaykwok/artex/agent"
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/internal/einoruntime/checkpoint"
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
-	"github.com/jaykwok/artex/llmrec"
 )
 
 type taskAgentBundle struct {
@@ -611,13 +611,17 @@ func (s *Server) agentsForTask(t *Task) *taskAgentBundle {
 	cpStore := checkpoint.NewSQLiteCheckPointStore(s.m.pg)
 	window := workerRuntime.CompactionWindow()
 
-	var shellTools []einotool.BaseTool
+	var modeTools []einotool.BaseTool
 	if t.Mode == db.TaskModeShell {
 		// Isolated WebShell workbench: attach shell generation/upload/exec tools
 		// only to shell-mode tasks; regular pentest agents never receive them.
-		shellTools = s.shellTaskTools(t)
+		modeTools = s.shellTaskTools(t)
+	} else {
+		// Regular tasks receive external-surface verification tools only; the
+		// intranet/WebShell capability domain is never mounted for them.
+		modeTools = s.standardAttackTools(t)
 	}
-	wk := agent.NewWorker(workerRuntime, s.m.dir, sessions, window, s.agentMaxTurns("worker"), shellTools...)
+	wk := agent.NewWorker(workerRuntime, s.m.dir, sessions, window, s.agentMaxTurns("worker"), modeTools...)
 	wk.SetAdvisor(s.askAdvisor)
 	wk.SetTaskMode(t.Mode)
 	wk.SetHooks(s.agentHooks)
@@ -635,8 +639,8 @@ func (s *Server) agentsForTask(t *Task) *taskAgentBundle {
 	pl := agent.NewPlanner(plannerRuntime, s.m.dir, plannerRuntime.CompactionWindow(), s.agentMaxTurns("planner"))
 	pl.SetAdvisor(s.askAdvisor)
 	pl.SetTaskMode(t.Mode)
-	if len(shellTools) > 0 {
-		pl.AddTools(shellTools...)
+	if len(modeTools) > 0 {
+		pl.AddTools(modeTools...)
 	}
 	pl.SetHooks(s.agentHooks)
 	pl.SetFindingRecorder(s.evidenceStore())

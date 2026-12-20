@@ -4,9 +4,9 @@ import (
 	"log"
 	"time"
 
-	"github.com/jaykwok/artex/agent"
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/llmpool"
+	"github.com/Arnoedxd/Arnoex/agent"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/llmpool"
 	"github.com/cloudwego/eino/components/model"
 )
 

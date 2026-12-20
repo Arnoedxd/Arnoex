@@ -7,7 +7,7 @@ import (
 )
 
 func TestLogIndexPlan(t *testing.T) {
-	raw, err := sql.Open("artex-sqlite", ":memory:")
+	raw, err := sql.Open("arnoex-sqlite", ":memory:")
 	if err != nil {
 		t.Fatal(err)
 	}

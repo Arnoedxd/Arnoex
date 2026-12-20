@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
-	"github.com/jaykwok/artex/internal/toolrun"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
+	"github.com/Arnoedxd/Arnoex/internal/toolrun"
 )
 
 func (t *ToolSet) verifyGoal(goal, ev *db.Node) error {

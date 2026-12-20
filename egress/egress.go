@@ -48,7 +48,7 @@ type Profile struct {
 // MaxJitter 是单次抖动的上限。
 const MaxJitter = 250 * time.Millisecond
 
-// Profiles 是 ARTEX_NOISE_PROFILE 除 off（默认）之外可选的值。
+// Profiles 是 ARNOEX_NOISE_PROFILE 除 off（默认）之外可选的值。
 var Profiles = map[string]Profile{
 	"quiet":      {Name: "quiet", RPS: 2, Burst: 4, MaxPerHost: 1, MaxGlobal: 8, Jitter: 0.5, MaxRetries: 3, BaseDelay: 2 * time.Second, MaxDelay: time.Minute},
 	"balanced":   {Name: "balanced", RPS: 5, Burst: 10, MaxPerHost: 2, MaxGlobal: 16, Jitter: 0.2, MaxRetries: 3, BaseDelay: time.Second, MaxDelay: 30 * time.Second},
@@ -56,7 +56,7 @@ var Profiles = map[string]Profile{
 }
 
 // ProfileByName 按名字取档位（off/quiet/balanced/aggressive，大小写不敏感）。
-// ok=false 表示名字不认识。非 off 的档位会带上 ARTEX_TARGET_USER_AGENT。
+// ok=false 表示名字不认识。非 off 的档位会带上 ARNOEX_TARGET_USER_AGENT。
 func ProfileByName(name string) (p Profile, ok bool) {
 	name = strings.ToLower(strings.TrimSpace(name))
 	if name == "off" {
@@ -65,7 +65,7 @@ func ProfileByName(name string) (p Profile, ok bool) {
 	if p, ok = Profiles[name]; !ok {
 		return Profile{Name: "off"}, false
 	}
-	if ua := strings.TrimSpace(os.Getenv("ARTEX_TARGET_USER_AGENT")); ua != "" {
+	if ua := strings.TrimSpace(os.Getenv("ARNOEX_TARGET_USER_AGENT")); ua != "" {
 		if strings.ContainsFunc(ua, unicode.IsControl) {
 			// 含控制字符的 UA 会被 net/http 拒绝发送，直接忽略而不是让请求失败。
 			ua = ""
@@ -75,9 +75,9 @@ func ProfileByName(name string) (p Profile, ok bool) {
 	return p, true
 }
 
-// ProfileFromEnv 取 ARTEX_NOISE_PROFILE 指定的档位；未设置/off/未知都是 off。
+// ProfileFromEnv 取 ARNOEX_NOISE_PROFILE 指定的档位；未设置/off/未知都是 off。
 func ProfileFromEnv() Profile {
-	name := strings.TrimSpace(os.Getenv("ARTEX_NOISE_PROFILE"))
+	name := strings.TrimSpace(os.Getenv("ARNOEX_NOISE_PROFILE"))
 	p, ok := ProfileByName(name)
 	if !ok && name != "" {
 		// 未知档位按 off 处理，但要让运维在日志里看到自己写错了。
@@ -241,7 +241,7 @@ func (g *Governor) reserve(h *hostState) time.Duration {
 	now := time.Now()
 	h.tokens = min(float64(g.p.Burst), h.tokens+now.Sub(h.last).Seconds()*g.p.RPS) - 1
 	h.last = now
-	wait := time.Duration(-h.tokens/g.p.RPS*float64(time.Second)) // 令牌欠账要等
+	wait := time.Duration(-h.tokens / g.p.RPS * float64(time.Second)) // 令牌欠账要等
 	if nb := h.notBefore.Sub(now); nb > wait {
 		wait = nb
 	}

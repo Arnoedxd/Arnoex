@@ -1,4 +1,4 @@
-// Package db owns ARTEX's local SQLite business database.
+// Package db owns ARNOEX's local SQLite business database.
 package db
 
 import (
@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/jaykwok/artex/config"
+	"github.com/Arnoedxd/Arnoex/config"
 )
 
 //go:embed schema.sql
@@ -60,7 +60,7 @@ func Open(path string) (*DB, error) {
 		sep = "&"
 	}
 	dsn := path + sep + "_pragma=busy_timeout(30000)&_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=synchronous(NORMAL)&_txlock=immediate"
-	sqlDB, err := sql.Open("artex-sqlite", dsn)
+	sqlDB, err := sql.Open("arnoex-sqlite", dsn)
 	if err != nil {
 		return nil, err
 	}
@@ -84,7 +84,16 @@ func (d *DB) initialize() error {
 	}
 	// Seeding uses the pool. Release the migration connection first so a
 	// single-connection in-memory database can serve those queries.
-	return d.seedBuiltins()
+	if err := d.seedBuiltins(); err != nil {
+		return err
+	}
+	if _, err := d.BackfillTaskPolicySnapshots(context.Background()); err != nil {
+		return fmt.Errorf("backfill task policy snapshots: %w", err)
+	}
+	if err := d.SeedBuiltinToolCapabilities(context.Background()); err != nil {
+		return fmt.Errorf("seed builtin tool capabilities: %w", err)
+	}
+	return nil
 }
 
 func (d *DB) applySchema() error {
@@ -99,7 +108,7 @@ func (d *DB) applySchema() error {
 	if err = conn.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	const currentSchemaVersion = 13
+	const currentSchemaVersion = 18
 	if version > currentSchemaVersion {
 		return fmt.Errorf("SQLite schema version %d is newer than this application", version)
 	}
@@ -155,7 +164,7 @@ func (d *DB) applySchema() error {
 	// v6 -> v7: source-scoped finding identities. Existing findings retain their
 	// integer primary key; new/public fields are backfilled here. CYB mirror
 	// nodes get canonical findings rows so both sources share one editable model.
-	if err = ensureColumn(tx, "findings", "source", "TEXT NOT NULL DEFAULT 'ARTEX'"); err != nil {
+	if err = ensureColumn(tx, "findings", "source", "TEXT NOT NULL DEFAULT 'ARNOEX'"); err != nil {
 		return fmt.Errorf("migrate SQLite v6->v7 findings.source: %w", err)
 	}
 	if err = ensureColumn(tx, "findings", "source_seq", "INTEGER"); err != nil {
@@ -221,7 +230,7 @@ func (d *DB) applySchema() error {
 			return fmt.Errorf("migrate SQLite v11->v12 tasks.%s: %w", col, err)
 		}
 	}
-	if _, err = tx.Exec("PRAGMA user_version=13"); err != nil {
+	if _, err = tx.Exec("PRAGMA user_version=18"); err != nil {
 		return err
 	}
 	if err = tx.Commit(); err != nil {

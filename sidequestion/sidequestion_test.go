@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jaykwok/artex/llmpool"
+	"github.com/Arnoedxd/Arnoex/llmpool"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
 )

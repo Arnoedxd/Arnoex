@@ -3,7 +3,7 @@ package server
 import (
 	"testing"
 
-	"github.com/jaykwok/artex/db"
+	"github.com/Arnoedxd/Arnoex/db"
 )
 
 func TestTaskRoleProfileIDSelection(t *testing.T) {

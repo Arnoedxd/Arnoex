@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
 )
 
 // streamFirstRead413Model returns a readable stream immediately, then reports a

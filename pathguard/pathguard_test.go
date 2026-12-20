@@ -23,7 +23,7 @@ func setup(t *testing.T) (base, work string) {
 	for _, f := range []string{
 		filepath.Join(base, "jwt.key"),
 		filepath.Join(base, "config.json"),
-		filepath.Join(base, "data", "artex.sqlite"),
+		filepath.Join(base, "data", "arnoex.sqlite"),
 		filepath.Join(base, "data", "traffic", "_ca", "mitmproxy-ca.pem"),
 	} {
 		if err := os.WriteFile(f, []byte("SECRET"), 0o600); err != nil {
@@ -55,7 +55,7 @@ func TestCheck_BlocksSecretsAllowsWorkspace(t *testing.T) {
 	deny := []struct{ tool, path string }{
 		{"Read", filepath.Join(base, "jwt.key")},
 		{"Read", filepath.Join(base, "config.json")},
-		{"Read", filepath.Join(base, "data", "artex.sqlite")},
+		{"Read", filepath.Join(base, "data", "arnoex.sqlite")},
 		{"Read", filepath.Join(base, "data", "traffic", "_ca", "mitmproxy-ca.pem")},
 		{"Grep", filepath.Join(base, "data", "traffic", "_ca")},
 		{"LS", filepath.Join(base, "data", "traffic", "_ca")},
@@ -69,9 +69,9 @@ func TestCheck_BlocksSecretsAllowsWorkspace(t *testing.T) {
 
 	allow := []struct{ tool, path string }{
 		{"Read", filepath.Join(work, "evidence.txt")},
-		{"Read", "evidence.txt"},        // 相对路径按工作目录解析
-		{"Write", "newfile.txt"},        // 写新文件（父目录存在）
-		{"Grep", work},                  // 整个工作区目录
+		{"Read", "evidence.txt"}, // 相对路径按工作目录解析
+		{"Write", "newfile.txt"}, // 写新文件（父目录存在）
+		{"Grep", work},           // 整个工作区目录
 	}
 	for _, c := range allow {
 		in := mustJSON(t, map[string]any{"file_path": c.path, "path": c.path})
@@ -113,7 +113,7 @@ func TestCheckInputPaths_CommandString(t *testing.T) {
 
 	bad := []string{
 		"cat " + filepath.Join(base, "jwt.key"),
-		"cat ../../../jwt.key",                       // 相对穿越
+		"cat ../../../jwt.key", // 相对穿越
 		"grep -r SECRET " + filepath.Join(base, "data", "traffic", "_ca"),
 	}
 	for _, cmd := range bad {

@@ -104,7 +104,6 @@ func TestAdvisorRedact(t *testing.T) {
 	}
 }
 
-
 func TestAdvisorTemplateProfileBinding(t *testing.T) {
 	base := AdvisorConfig{
 		Enabled: true, ProfileID: 18, GeneralProfileID: 27, DefensiveProfileID: 18,

@@ -17,9 +17,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/egress"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/egress"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	einotool "github.com/cloudwego/eino/components/tool"
 )
 
@@ -391,7 +391,7 @@ func execPython(ctx context.Context, interp, key, code string, params map[string
 	c := exec.CommandContext(runCtx, interp, tmp)
 	c.Dir = workDir
 	c.Env = append(einotools.SanitizeInheritedEnv(os.Environ()), sessionEnv...) // 会话代理 env
-	for k, v := range params {                  // 标量参数镜像成 TOOL_<NAME>
+	for k, v := range params {                                                  // 标量参数镜像成 TOOL_<NAME>
 		if sv, ok := scalarStr(v); ok {
 			c.Env = append(c.Env, "TOOL_"+strings.ToUpper(k)+"="+sv)
 		}
@@ -440,7 +440,7 @@ func (s *Server) runHTTPTool(ctx context.Context, execRaw json.RawMessage, param
 	}
 	// 出口节流（移植自 BaaRai/ARTEX egress）：自定义 http 工具也是"平台自己发往
 	// 目标的请求"，和 WebFetch / enrich 共用同一套每主机速率与并发闸。默认档位是
-	// off（严格直通），只有配了 ARTEX_NOISE_PROFILE 才生效。
+	// off（严格直通），只有配了 ARNOEX_NOISE_PROFILE 才生效。
 	client.Transport = egress.Dynamic("customtool", client.Transport)
 	resp, err := client.Do(req)
 	if err != nil {

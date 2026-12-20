@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	"github.com/cloudwego/eino/adk"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
 )
 
 func TestPruneHistoricalImagesKeepsLatestN(t *testing.T) {

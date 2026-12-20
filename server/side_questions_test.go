@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jaykwok/artex/agent"
-	"github.com/jaykwok/artex/db"
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
-	"github.com/jaykwok/artex/sidequestion"
+	"github.com/Arnoedxd/Arnoex/agent"
+	"github.com/Arnoedxd/Arnoex/db"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
+	"github.com/Arnoedxd/Arnoex/sidequestion"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
 )

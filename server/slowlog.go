@@ -9,12 +9,12 @@ import (
 	"time"
 )
 
-// slowLogEnabled 由环境变量 ARTEX_SLOWLOG=1 打开。
+// slowLogEnabled 由环境变量 ARNOEX_SLOWLOG=1 打开。
 //
 // 排查「页面全部挂起」时需要知道连接被哪些 handler 占住。这个中间件把耗时
 // 超过阈值的请求追加到 data/slow-requests.log，便于定位卡死的接口。
 // 默认关闭，不产生任何额外开销。
-var slowLogEnabled = os.Getenv("ARTEX_SLOWLOG") == "1"
+var slowLogEnabled = os.Getenv("ARNOEX_SLOWLOG") == "1"
 
 const slowThreshold = 1500 * time.Millisecond
 

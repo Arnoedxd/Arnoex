@@ -1616,6 +1616,37 @@ export interface FindingTrafficDetail {
 }
 
 /** GET /api/update/check —— 当前版本与 GitHub 最新正式版的比较结果。 */
+export interface UpdateCheck {
+  current: string;
+  mode: "docker" | "binary";
+  os: string;
+  arch: string;
+  repo: string;
+  has_backup: boolean;
+  boot_notice?: string;
+  rolled_back?: boolean;
+  error?: string;
+  latest?: string;
+  notes?: string;
+  html_url?: string;
+  published_at?: string;
+  asset?: string;
+  asset_available?: boolean;
+  size?: number;
+  has_update?: boolean;
+  comparable?: boolean;
+  reason?: string;
+}
+
+/** /api/update/stream 推送的一条更新进度。 */
+export interface UpdateProgress {
+  phase: "idle" | "downloading" | "verifying" | "extracting" | "staged" | "failed";
+  percent: number;
+  message: string;
+  version?: string;
+  error?: string;
+}
+
 // Original execution selected from an approval, never submitted to the reviewer.
 export interface InterceptExecution {
   conversation_id: number | null;

@@ -3,13 +3,14 @@ package agent
 import (
 	"context"
 	"fmt"
+	"time"
 
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/guard"
-	"github.com/jaykwok/artex/intercept"
-	"github.com/jaykwok/artex/internal/einoruntime/checkpoint"
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
-	"github.com/jaykwok/artex/internal/einoruntime/runner"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/guard"
+	"github.com/Arnoedxd/Arnoex/intercept"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/checkpoint"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/runner"
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/components/model"
 )
@@ -18,20 +19,20 @@ import (
 // chats with it; it observes (read tools), and steers by injecting hints
 // (→planner) or direct high-priority intents (→frontier).
 type MainAgent struct {
-	findingRecorder FindingRecorder
-	prov            model.ToolCallingChatModel
-	sessions        *checkpoint.SessionStore
-	cpStore         adk.CheckPointStore
-	guard           *guard.Guard
-	taskMode        string
-	hooks           *RuntimeHooks
-	window          int
-	windowFn        func() int
-	maxTurns        int
-	proxyAddr       string
-	proxyCACert     string
-	webSearch       WebSearchOpts
-	workDir         string
+	findingRecorder  FindingRecorder
+	prov             model.ToolCallingChatModel
+	sessions         *checkpoint.SessionStore
+	cpStore          adk.CheckPointStore
+	guard            *guard.Guard
+	taskMode         string
+	hooks            *RuntimeHooks
+	window           int
+	windowFn         func() int
+	maxTurns         int
+	proxyAddr        string
+	proxyCACert      string
+	webSearch        WebSearchOpts
+	workDir          string
 	steerWork        func(intentID int64, msg string) error
 	nonStreamingFn   func() bool
 	maxTokensFn      func() int
@@ -188,6 +189,9 @@ func (m *MainAgent) run(ctx context.Context, taskID int64, mainSeg int, as *db.A
 	}
 	if guardEval != nil {
 		opts.Guard = guardEval
+	}
+	if ts != nil {
+		opts.ToolJournal = ts.ToolJournal(taskID, 0, fmt.Sprintf("mainagent-%d-%d", taskID, time.Now().UnixNano()), "mainagent")
 	}
 	ctx = attachSideCapture(ctx, &opts)
 	text, _, err := captureRun(ctx, opts, message, emitWrap)

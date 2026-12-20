@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/intercept"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/intercept"
 )
 
 // Regression: intercept rules must apply to every tool. The legacy

@@ -6,9 +6,9 @@ import (
 	"log"
 	"strconv"
 
-	"github.com/jaykwok/artex/agent"
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/internal/einoruntime/trace"
+	"github.com/Arnoedxd/Arnoex/agent"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/trace"
 )
 
 // TaskGraphState holds the state for one top-level planning & dispatch cycle

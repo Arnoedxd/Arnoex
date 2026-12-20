@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
-	"github.com/jaykwok/artex/internal/einoruntime/subagent"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/subagent"
 	"github.com/cloudwego/eino/components/model"
 	einotool "github.com/cloudwego/eino/components/tool"
 )

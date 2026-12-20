@@ -7,8 +7,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	"github.com/cloudwego/eino/components/model"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"

@@ -30,6 +30,7 @@ const AgentsPage = React.lazy(() => import("@/app/(main)/system/agents/page"));
 const AgentDetailPage = React.lazy(() => import("@/app/(main)/system/agents/detail/page"));
 const InterceptPage = React.lazy(() => import("@/app/(main)/system/intercept/page"));
 const ApprovalsPage = React.lazy(() => import("@/app/(main)/system/intercept/approvals/page"));
+const TracePage = React.lazy(() => import("@/app/(main)/system/trace/page"));
 const LLMPage = React.lazy(() => import("@/app/(main)/system/llm/page"));
 const LogsPage = React.lazy(() => import("@/app/(main)/system/logs/page"));
 const MCPPage = React.lazy(() => import("@/app/(main)/system/mcp/page"));
@@ -91,6 +92,7 @@ export function App() {
                 <Route path="/system/agents/detail" element={<AgentDetailPage />} />
                 <Route path="/system/intercept" element={<InterceptPage />} />
                 <Route path="/system/intercept/approvals" element={<ApprovalsPage />} />
+                <Route path="/system/trace" element={<TracePage />} />
                 <Route path="/system/llm" element={<LLMPage />} />
                 <Route path="/system/logs" element={<LogsPage />} />
                 <Route path="/system/mcp" element={<MCPPage />} />

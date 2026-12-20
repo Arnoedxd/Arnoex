@@ -45,7 +45,7 @@ func buildProxyTLSHTTPClient(proxyAddr, caCertPath string, insecureTLS bool, tim
 	return &http.Client{Transport: tr, Timeout: timeout}, nil
 }
 
-// NewWebFetchTool creates ARTEX's MITM-proxy-aware WebFetch Eino tool.
+// NewWebFetchTool creates ARNOEX's MITM-proxy-aware WebFetch Eino tool.
 func NewWebFetchTool(cfg Config) *FuncTool {
 	// Build the HTTP transport (proxy + CA cert pool) once per tool instance so
 	// repeated fetches reuse keep-alive connections and avoid re-reading CA PEMs.

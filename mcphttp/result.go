@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/media"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
+	"github.com/Arnoedxd/Arnoex/internal/tooloutput"
 	"github.com/cloudwego/eino/schema"
-	"github.com/jaykwok/artex/internal/einoruntime/media"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
-	"github.com/jaykwok/artex/internal/tooloutput"
 )
 
 // parseMCPToolResult decodes an MCP tools/call result across both HTTP/SSE and

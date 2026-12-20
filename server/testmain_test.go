@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/jaykwok/artex/internal/testdb"
+	"github.com/Arnoedxd/Arnoex/internal/testdb"
 )
 
 func TestMain(m *testing.M) { os.Exit(testdb.Run(m)) }

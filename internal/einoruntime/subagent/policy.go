@@ -1,5 +1,5 @@
 // Package subagent implements read-only, context-isolated subagents and a
-// declarative read-only analysis workflow for ARTEX's Eino ADK agents.
+// declarative read-only analysis workflow for ARNOEX's Eino ADK agents.
 //
 // The design is deliberately narrow: a subagent is a tool the parent model can
 // call to fan out read-only analysis without polluting its own context. It can
@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"strings"
 
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	einotool "github.com/cloudwego/eino/components/tool"
 )
 

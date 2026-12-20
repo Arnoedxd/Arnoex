@@ -15,9 +15,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/jaykwok/artex/intercept"
-	"github.com/jaykwok/artex/pathguard"
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
+	"github.com/Arnoedxd/Arnoex/intercept"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
+	"github.com/Arnoedxd/Arnoex/pathguard"
 )
 
 // AuditEntry records one gated tool call.
@@ -33,14 +33,14 @@ type AuditEntry struct {
 // Counters are process-local and reset on restart; they are for diagnosis and
 // capacity planning, not billing.
 type GuardStats struct {
-	Decisions      int64 `json:"decisions"`
-	Allowed        int64 `json:"allowed"`
-	Denied         int64 `json:"denied"`
-	Ask            int64 `json:"ask"`
-	RuleLoadErrors int64 `json:"rule_load_errors"`
-	JudgeCalls     int64 `json:"judge_calls"`
-	JudgeErrors    int64 `json:"judge_errors"`
-	JudgeFallbacks int64 `json:"judge_fallbacks"`
+	Decisions       int64 `json:"decisions"`
+	Allowed         int64 `json:"allowed"`
+	Denied          int64 `json:"denied"`
+	Ask             int64 `json:"ask"`
+	RuleLoadErrors  int64 `json:"rule_load_errors"`
+	JudgeCalls      int64 `json:"judge_calls"`
+	JudgeErrors     int64 `json:"judge_errors"`
+	JudgeFallbacks  int64 `json:"judge_fallbacks"`
 	JudgeDurationMs int64 `json:"judge_duration_ms"`
 }
 
@@ -51,6 +51,7 @@ type Guard struct {
 	attrib       map[string]int // failure attribution counts (Observer / G5)
 	interceptor  *intercept.Interceptor
 	unrestricted atomic.Bool // shell-task mode: skip intercept rules + judge
+	taskMode     string      // normalized task mode; empty = legacy pentest
 	stats        GuardStats
 }
 
@@ -64,6 +65,31 @@ func (g *Guard) SetUnrestricted(on bool) {
 	if g != nil {
 		g.unrestricted.Store(on)
 	}
+}
+
+// SetTaskMode binds the task's normalized mode to this guard. The unrestricted
+// (shell/lab) mode keeps the existing goal-driven behavior. Regular tasks get a
+// code-level denial for intranet/post-exploitation tool namespaces even if an
+// integration accidentally tries to mount them.
+func (g *Guard) SetTaskMode(mode string) {
+	if g == nil {
+		return
+	}
+	g.taskMode = mode
+	g.unrestricted.Store(mode == "shell")
+}
+
+func isIntranetOnlyToolName(name string) bool {
+	n := strings.ToLower(strings.TrimSpace(name))
+	for _, prefix := range []string{
+		"webshell_", "webshell", "intranet_", "tunnel_", "reverse_", "domain_", "ad_",
+		"pivot_", "credential_reuse",
+	} {
+		if strings.HasPrefix(n, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 // New creates a Guard without user-configured intercept rules.
@@ -125,6 +151,12 @@ func (g *Guard) PreToolUse(ctx context.Context, toolName string, input json.RawM
 	if g.unrestricted.Load() {
 		return middleware.GuardVerdict{Action: "allow"}
 	}
+	if g.taskMode != "" && g.taskMode != "shell" && isIntranetOnlyToolName(toolName) {
+		return middleware.GuardVerdict{
+			Action: "deny",
+			Reason: "常规任务不提供内网/后渗透工具域（" + toolName + "）；该类能力仅在显式无限制任务中启用",
+		}
+	}
 	return g.applyIntercept(ctx, toolName, input)
 }
 
@@ -139,7 +171,7 @@ func (g *Guard) checkPlatformSecrets(ctx context.Context, toolName string, input
 	case "Bash", "shell_open", "shell_send":
 		if err := pathguard.CheckInputPaths(toolName, input, wd); err != nil {
 			msg := "平台安全边界：工具命令试图访问平台受保护的控制面文件：" + err.Error()
-				return middleware.GuardVerdict{Action: "deny", Reason: msg}, true
+			return middleware.GuardVerdict{Action: "deny", Reason: msg}, true
 		}
 	}
 	return middleware.GuardVerdict{}, false
@@ -199,7 +231,7 @@ func (g *Guard) applyIntercept(ctx context.Context, toolName string, input json.
 			g.noteRuleLoadError()
 			log.Printf("[guard] rule store error after edit for tool %s: %v", toolName, ruleErr)
 			reason := "拦截规则加载失败，安全策略默认拒绝：" + ruleErr.Error()
-				return middleware.GuardVerdict{Action: "deny", Reason: reason}
+			return middleware.GuardVerdict{Action: "deny", Reason: reason}
 		}
 		if ruleMatched && rule.Action != "allow" {
 			if rule.Action == "deny" {
@@ -228,7 +260,7 @@ func (g *Guard) applyIntercept(ctx context.Context, toolName string, input json.
 	case "ask":
 		if ctx.Err() != nil {
 			reason := "工作已取消，平台安全管控阻止执行"
-				return middleware.GuardVerdict{Action: "deny", Reason: reason}
+			return middleware.GuardVerdict{Action: "deny", Reason: reason}
 		}
 		return middleware.GuardVerdict{
 			Action:         "ask",

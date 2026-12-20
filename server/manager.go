@@ -14,12 +14,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jaykwok/artex/agent"
-	pgdb "github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/enrich"
-	"github.com/jaykwok/artex/guard"
-	"github.com/jaykwok/artex/intercept"
-	"github.com/jaykwok/artex/traffic"
+	"github.com/Arnoedxd/Arnoex/agent"
+	pgdb "github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/enrich"
+	"github.com/Arnoedxd/Arnoex/guard"
+	"github.com/Arnoedxd/Arnoex/intercept"
+	"github.com/Arnoedxd/Arnoex/traffic"
 	einotool "github.com/cloudwego/eino/components/tool"
 )
 
@@ -43,21 +43,21 @@ type Task struct {
 	// QueuedAt is an internal Unix-nanosecond ordering key. It is deliberately
 	// finer than CreatedAt so several tasks enqueued in the same second retain
 	// their real FIFO order.
-	QueuedAt           int64   `json:"queued_at,omitempty"`
-	QueueMode          string  `json:"queue_mode,omitempty"`
-	ParentRef          string  `json:"parent_ref,omitempty"`     // 父任务 id(编排 spawn 记录)
-	LLMProfileID       *int64  `json:"llm_profile_id,omitempty"` // 指定运行本任务 planner/worker 的 LLM 配置;nil=用全局激活配置
-	LLMProfileIDs      []int64 `json:"llm_profile_ids,omitempty"`
-	ActiveLLMProfileID *int64  `json:"active_llm_profile_id,omitempty"`
-	LLMMainProfileID    *int64 `json:"llm_main_profile_id,omitempty"`
-	LLMPlannerProfileID *int64 `json:"llm_planner_profile_id,omitempty"`
-	LLMWorkerProfileID  *int64 `json:"llm_worker_profile_id,omitempty"`
-	LLMChainRevision   int64   `json:"-"`
-	LLMFailoverState   string  `json:"llm_failover_state,omitempty"`
-	LLMFailoverReason  string  `json:"llm_failover_reason,omitempty"`
-	SourceTaskIDs      []int64 `json:"source_task_ids,omitempty"`
-	CompanyIDs         []int64 `json:"company_ids,omitempty"`
-	Status             string  `json:"status"` // persisted lifecycle status (done/failed/timeout 为终态；空/其它则由运行态推导)
+	QueuedAt            int64   `json:"queued_at,omitempty"`
+	QueueMode           string  `json:"queue_mode,omitempty"`
+	ParentRef           string  `json:"parent_ref,omitempty"`     // 父任务 id(编排 spawn 记录)
+	LLMProfileID        *int64  `json:"llm_profile_id,omitempty"` // 指定运行本任务 planner/worker 的 LLM 配置;nil=用全局激活配置
+	LLMProfileIDs       []int64 `json:"llm_profile_ids,omitempty"`
+	ActiveLLMProfileID  *int64  `json:"active_llm_profile_id,omitempty"`
+	LLMMainProfileID    *int64  `json:"llm_main_profile_id,omitempty"`
+	LLMPlannerProfileID *int64  `json:"llm_planner_profile_id,omitempty"`
+	LLMWorkerProfileID  *int64  `json:"llm_worker_profile_id,omitempty"`
+	LLMChainRevision    int64   `json:"-"`
+	LLMFailoverState    string  `json:"llm_failover_state,omitempty"`
+	LLMFailoverReason   string  `json:"llm_failover_reason,omitempty"`
+	SourceTaskIDs       []int64 `json:"source_task_ids,omitempty"`
+	CompanyIDs          []int64 `json:"company_ids,omitempty"`
+	Status              string  `json:"status"` // persisted lifecycle status (done/failed/timeout 为终态；空/其它则由运行态推导)
 	// 任务级超时(见 docs/任务级超时与收尾设计.md)。DeadlineAt/FirstRunAt 为 unix 秒,0=未设/未运行。
 	TimeoutSeconds       int                    `json:"timeout_seconds"`
 	PlanHeartbeatSeconds int                    `json:"plan_heartbeat_seconds"` // planner 心跳触发间隔(秒)
@@ -373,7 +373,7 @@ func NewManager(dir, proxyAddr string) (*Manager, error) {
 		return nil, err
 	}
 	if source == "默认 SQLite 文件" {
-		dsn = filepath.Join(dir, "artex.sqlite")
+		dsn = filepath.Join(dir, "arnoex.sqlite")
 	}
 	log.Printf("[sqlite] 数据库配置来源: %s", source)
 	pg, err := pgdb.Open(dsn)
@@ -853,11 +853,10 @@ func unixNanoOrZero(t *time.Time) int64 {
 
 func taskFromPG(pt *pgdb.Task, store *pgdb.ExplorationStore, ic *intercept.Interceptor) *Task {
 	g := guard.NewWithInterceptor(ic)
-	if pt.Mode == pgdb.TaskModeShell {
-		// Shell-mode tasks are the isolated "no red lines" workbench: every
-		// target action is goal-driven, so user intercept rules are not applied.
-		g.SetUnrestricted(true)
-	}
+	// Bind the normalized mode once: shell/unrestricted enables the goal-driven
+	// workbench and skips user intercept rules; pentest keeps rules and also gets
+	// the code-level intranet namespace denial in Guard.
+	g.SetTaskMode(pt.Mode)
 	return &Task{
 		ID: strconv.FormatInt(pt.ID, 10), ExpID: pt.ExplorationID,
 		Name:       pt.Name,
@@ -868,11 +867,11 @@ func taskFromPG(pt *pgdb.Task, store *pgdb.ExplorationStore, ic *intercept.Inter
 		CompletedAt: unixOrZero(pt.CompletedAt), Status: pt.Status, ParentRef: pt.ParentRef,
 		LLMProfileID:  pt.LLMProfileID,
 		LLMProfileIDs: append([]int64(nil), pt.LLMProfileIDs...), ActiveLLMProfileID: pt.ActiveLLMProfileID,
-		LLMMainProfileID: cloneInt64Ptr(pt.LLMMainProfileID),
+		LLMMainProfileID:    cloneInt64Ptr(pt.LLMMainProfileID),
 		LLMPlannerProfileID: cloneInt64Ptr(pt.LLMPlannerProfileID),
-		LLMWorkerProfileID: cloneInt64Ptr(pt.LLMWorkerProfileID),
-		LLMChainRevision: pt.LLMChainRevision,
-		LLMFailoverState: pt.LLMFailoverState, LLMFailoverReason: pt.LLMFailoverReason,
+		LLMWorkerProfileID:  cloneInt64Ptr(pt.LLMWorkerProfileID),
+		LLMChainRevision:    pt.LLMChainRevision,
+		LLMFailoverState:    pt.LLMFailoverState, LLMFailoverReason: pt.LLMFailoverReason,
 		SourceTaskIDs:  append([]int64(nil), pt.SourceTaskIDs...),
 		CompanyIDs:     append([]int64(nil), pt.CompanyIDs...),
 		TimeoutSeconds: pt.TimeoutSeconds, PlanHeartbeatSeconds: pt.PlanHeartbeatSeconds,

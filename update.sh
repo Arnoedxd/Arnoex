@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ARTEX 更新脚本：① Docker 更新（从源码重建镜像）  ② 本地编译更新（重建二进制）
+# ARNOEX 更新脚本：① Docker 更新（从源码重建镜像）  ② 本地编译更新（重建二进制）
 # 与 install.sh 对应：install 负责首次落地，update 负责升级到新版本。
 # 当前版本使用全新 SQLite 实例，不导入旧 PostgreSQL 数据或配置。
 set -euo pipefail
@@ -27,13 +27,13 @@ update_docker(){
   [ -f .env ] || die "未找到 .env，请先运行 ./install.sh 完成首次部署"
 
   . ./scripts/version.sh
-  export ARTEX_VERSION="$ARTEX_BUILD_VERSION"
-  info "从当前源码重建镜像（仅 artex）…"
-  docker compose build artex
+  export ARNOEX_VERSION="$ARNOEX_BUILD_VERSION"
+  info "从当前源码重建镜像（仅 arnoex）…"
+  docker compose build arnoex
   info "重建并启动（启动时检查 SQLite schema）…"
-  docker compose up -d artex
+  docker compose up -d arnoex
   ok "更新完成 → http://localhost:8787"
-  info "查看日志：docker compose logs -f artex"
+  info "查看日志：docker compose logs -f arnoex"
   info "清理旧镜像（可选）：docker image prune -f"
 }
 
@@ -49,17 +49,17 @@ update_local(){
     ( cd web && npm ci && npm run build:static )
     rm -rf server/webui/dist && mkdir -p server/webui/dist && cp -R web/out/. server/webui/dist/
     info "重新编译内嵌单二进制…"
-    CGO_ENABLED=0 go build -tags embedui -trimpath -ldflags "-X main.version=$ARTEX_BUILD_VERSION" -o artex ./cmd/artex
+    CGO_ENABLED=0 go build -tags embedui -trimpath -ldflags "-X main.version=$ARNOEX_BUILD_VERSION" -o arnoex ./cmd/arnoex
   else
     warn "未检测到 npm：编译**不内嵌前端**的后端（前端需另跑 npm run dev）"
-    CGO_ENABLED=0 go build -ldflags "-X main.version=$ARTEX_BUILD_VERSION" -o artex ./cmd/artex
+    CGO_ENABLED=0 go build -ldflags "-X main.version=$ARNOEX_BUILD_VERSION" -o arnoex ./cmd/arnoex
   fi
-  ok "编译完成 → ./artex"
-  warn "请重启正在运行的 artex 进程以生效（启动时检查 SQLite schema）"
+  ok "编译完成 → ./arnoex"
+  warn "请重启正在运行的 arnoex 进程以生效（启动时检查 SQLite schema）"
 }
 
 echo "=============================="
-echo "  ARTEX 更新"
+echo "  ARNOEX 更新"
 echo "  1) Docker 更新（从源码重建镜像）"
 echo "  2) 本地更新（go 重新编译）"
 echo "=============================="

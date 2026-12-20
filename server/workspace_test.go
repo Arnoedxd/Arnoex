@@ -16,7 +16,7 @@ import (
 func TestWorkspaceProtectsInternalStores(t *testing.T) {
 	dir := t.TempDir()
 	s := &Server{m: &Manager{dir: dir}}
-	protected := []string{"artex.sqlite", "artex.sqlite-wal", "artex.sqlite-shm", "traffic/store.db", "evidence/blobs/body.bin", "archives/tasks/task-1-1.tar.zst"}
+	protected := []string{"arnoex.sqlite", "arnoex.sqlite-wal", "arnoex.sqlite-shm", "traffic/store.db", "evidence/blobs/body.bin", "archives/tasks/task-1-1.tar.zst"}
 	for _, name := range protected {
 		path := filepath.Join(dir, name)
 		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
@@ -38,7 +38,7 @@ func TestWorkspaceProtectsInternalStores(t *testing.T) {
 		req.Header.Set("Content-Type", mw.FormDataContentType())
 		s.wsUpload(httptest.NewRecorder(), req)
 	}
-	for _, name := range []string{"", ".", "..", "../archives", "archives", "traffic", "evidence", "artex.sqlite", "C:/outside", `..\artex.sqlite`} {
+	for _, name := range []string{"", ".", "..", "../archives", "archives", "traffic", "evidence", "arnoex.sqlite", "C:/outside", `..\arnoex.sqlite`} {
 		s.wsDelete(httptest.NewRecorder(), httptest.NewRequest("DELETE", "/?path="+name, nil))
 	}
 	for _, name := range protected {
@@ -135,7 +135,7 @@ func TestWorkspaceLinksCannotEscape(t *testing.T) {
 
 func TestWorkspaceRejectsCustomBusinessDatabase(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("ARTEX_DB_PATH", filepath.Join(dir, "workspace", "custom.sqlite"))
+	t.Setenv("ARNOEX_DB_PATH", filepath.Join(dir, "workspace", "custom.sqlite"))
 	m, err := NewManager(dir, "")
 	if err == nil {
 		m.Close()

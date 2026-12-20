@@ -335,41 +335,28 @@ export default function UnrestrictedPage() {
   };
 
   const openGenerate = () => {
-    if (gTarget.startsWith("template:")) {
-      const tpl = templates.find((t) => t.id === Number(gTarget.slice(9)));
-      if (tpl && tpl.param) setGPassword(tpl.param);
-    } else {
-      const p = presets.find((item) => item.key === gTarget.slice(7));
-      if (p) {
-        setGPassword(p.param || "pass");
-        if (p.needs_key && !gKey.trim()) setGKey("e45e329feb5d925b");
-      }
-    }
     setGenOpen(true);
   };
 
   const selectGenerateTarget = (value: string) => {
     setGTarget(value);
-    if (value.startsWith("preset:")) {
-      const p = presets.find((item) => item.key === value.slice(7));
-      if (p) {
-        setGPassword(p.param || "pass");
-        if (p.needs_key && !gKey.trim()) setGKey("e45e329feb5d925b");
-      }
-    } else if (value.startsWith("template:")) {
-      const tpl = templates.find((item) => item.id === Number(value.slice(9)));
-      if (tpl) {
-        setGPassword(tpl.param || "pass");
-        if (tpl.protocol === "xor" || tpl.protocol === "behinder") {
-          if (!gKey.trim()) setGKey("e45e329feb5d925b");
-        }
-      }
-    }
   };
 
   const doGenerate = async () => {
     if (!gTarget) {
       toast.error("先选择生成预设或自定义模板");
+      return;
+    }
+    if (!gPassword.trim()) {
+      toast.error("请填写密码/参数名；生成器不提供默认凭据");
+      return;
+    }
+    const needsKey =
+      Boolean(selectedPreset?.needs_key) ||
+      selectedTemplate?.protocol === "xor" ||
+      selectedTemplate?.protocol === "behinder";
+    if (needsKey && !gKey.trim()) {
+      toast.error("请显式填写密钥；xor / behinder 生成不提供内置默认密钥");
       return;
     }
     setGenerating(true);
@@ -1081,7 +1068,7 @@ export default function UnrestrictedPage() {
               )}
               {selectedPreset?.key === "php-behinder" && (
                 <p className="text-xs text-muted-foreground">
-                  兼容 Behinder v3 PHP 标准壳：密钥 = md5(连接密码) 前 16 位；默认密码 rebeyond → e45e329feb5d925b。
+                  兼容 Behinder v3 PHP 标准壳：密钥 = md5(连接密码) 前 16 位；生成时必须显式填写密钥，不内置默认密钥。
                 </p>
               )}
               {selectedPreset?.key === "php-xor" && (
@@ -1105,7 +1092,7 @@ export default function UnrestrictedPage() {
                 id="gen-key"
                 value={gKey}
                 onChange={(e) => setGKey(e.target.value)}
-                placeholder="e45e329feb5d925b"
+                placeholder="请输入 16 字节密钥"
               />
             </div>
             <div className="grid gap-1.5">

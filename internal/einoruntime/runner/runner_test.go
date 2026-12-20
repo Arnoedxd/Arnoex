@@ -11,14 +11,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/checkpoint"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	"github.com/cloudwego/eino/components/model"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/internal/einoruntime/checkpoint"
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
-	"github.com/jaykwok/artex/internal/einoruntime/tools"
 )
 
 type testChatModel struct {

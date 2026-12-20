@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jaykwok/artex/notify"
+	"github.com/Arnoedxd/Arnoex/notify"
 )
 
 // 本文件的用例都会真连 SQLite（无库时跳过）。这些 SQL 用到了

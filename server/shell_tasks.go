@@ -3,7 +3,7 @@ package server
 import (
 	"net/http"
 
-	"github.com/jaykwok/artex/db"
+	"github.com/Arnoedxd/Arnoex/db"
 )
 
 // taskModeMatches decides which tasks a list filter returns:

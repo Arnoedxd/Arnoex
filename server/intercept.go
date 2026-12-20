@@ -14,16 +14,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jaykwok/artex/agent"
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/guard"
-	"github.com/jaykwok/artex/intercept"
-	"github.com/jaykwok/artex/internal/einoruntime/checkpoint"
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
-	"github.com/jaykwok/artex/internal/einoruntime/runner"
-	"github.com/jaykwok/artex/internal/einoruntime/trace"
-	"github.com/jaykwok/artex/llmrec"
+	"github.com/Arnoedxd/Arnoex/agent"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/guard"
+	"github.com/Arnoedxd/Arnoex/intercept"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/checkpoint"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/runner"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/trace"
+	"github.com/Arnoedxd/Arnoex/llmrec"
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
@@ -414,6 +414,7 @@ func (s *Server) interceptDecide(w http.ResponseWriter, r *http.Request) {
 				writeErr(w, 409, intercept.ErrAlreadyDecided.Error())
 				return
 			}
+			s.recordApprovalDecision(r.Context(), id, req.Decision, req.Reason, len(req.EditedInput))
 			go s.resumeInterceptCheckpoint(meta, req.Decision == "allowed", req.EditedInput, req.Reason)
 			writeJSON(w, 200, map[string]any{"ok": true})
 			return
@@ -427,6 +428,7 @@ func (s *Server) interceptDecide(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, err.Error())
 		return
 	}
+	s.recordApprovalDecision(r.Context(), id, req.Decision, req.Reason, len(req.EditedInput))
 	writeJSON(w, 200, map[string]any{"ok": true})
 }
 
@@ -499,6 +501,7 @@ func (s *Server) runInterceptTimeoutSweeper() {
 				if approved {
 					reason = "审批超时自动放行"
 				}
+				s.recordApprovalDecision(context.Background(), meta.PendingID, "timeout", reason, 0)
 				go s.resumeInterceptCheckpoint(&meta, approved, "", reason)
 			}
 		}

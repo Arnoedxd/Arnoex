@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
-	"github.com/jaykwok/artex/internal/einoruntime/runner"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/runner"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
 )

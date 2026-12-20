@@ -1,9 +1,11 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"log"
 	"strconv"
 	"strings"
 	"time"
@@ -135,6 +137,22 @@ func (d *DB) CreateInterceptPending(ruleID, convID int64, taskID, agentName, too
 INSERT INTO intercept_pending(rule_id, conversation_id, task_id, agent_name, tool_name, tool_input, reason, decision_source, audit)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
 		ruleIDPtr, convIDPtr, taskIDPtr, agentName, toolName, raw, reason, interceptSource(ruleID, reason, audits), firstAudit(audits)).Scan(&id)
+	if err == nil && id > 0 {
+		var tid int64
+		if taskID != "" {
+			tid, _ = strconv.ParseInt(taskID, 10, 64)
+		}
+		if _, aerr := d.AppendAuditEvent(context.Background(), AuditEventInput{
+			TaskID: tid, EventType: "approval.requested", Actor: "system", Status: "pending",
+			ToolName: toolName,
+			Payload: map[string]any{
+				"pending_id": id, "rule_id": ruleID, "conversation_id": convID,
+				"agent": agentName, "tool": toolName, "reason_sha256": journalTextHash(reason),
+			},
+		}); aerr != nil {
+			log.Printf("[audit] approval.requested pending=%d: %v", id, aerr)
+		}
+	}
 	return id, err
 }
 
@@ -165,6 +183,22 @@ func (d *DB) CreateDecidedIntercept(ruleID, convID int64, taskID, agentName, too
 INSERT INTO intercept_pending(rule_id, conversation_id, task_id, agent_name, tool_name, tool_input, status, reason, decided_at, decision_source, audit)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), $9, $10) RETURNING id`,
 		ruleIDPtr, convIDPtr, taskIDPtr, agentName, toolName, raw, status, reason, interceptSource(ruleID, reason, audits), firstAudit(audits)).Scan(&id)
+	if err == nil && id > 0 {
+		var tid int64
+		if taskID != "" {
+			tid, _ = strconv.ParseInt(taskID, 10, 64)
+		}
+		if _, aerr := d.AppendAuditEvent(context.Background(), AuditEventInput{
+			TaskID: tid, EventType: "approval.auto_decided", Actor: "guard", Status: status,
+			ToolName: toolName,
+			Payload: map[string]any{
+				"pending_id": id, "rule_id": ruleID, "conversation_id": convID,
+				"agent": agentName, "tool": toolName, "reason_sha256": journalTextHash(reason),
+			},
+		}); aerr != nil {
+			log.Printf("[audit] approval.auto_decided pending=%d: %v", id, aerr)
+		}
+	}
 	return id, err
 }
 

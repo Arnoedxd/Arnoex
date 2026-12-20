@@ -33,7 +33,11 @@ func TestPresetsCatalog(t *testing.T) {
 
 func TestGenerateEveryPreset(t *testing.T) {
 	for _, p := range Presets() {
-		gen, err := Generate(GenerateRequest{Preset: p.Key})
+		password := p.Param
+		if password == "" {
+			password = "testpass"
+		}
+		gen, err := Generate(GenerateRequest{Preset: p.Key, Password: password, Key: "testkey"})
 		if err != nil {
 			t.Fatalf("Generate(%s): %v", p.Key, err)
 		}
@@ -53,8 +57,8 @@ func TestGenerateEveryPreset(t *testing.T) {
 		if p.Key != "php-behinder" && !strings.Contains(body, p.Param) {
 			t.Errorf("%s: body does not mention parameter %q", p.Key, p.Param)
 		}
-		if p.NeedsKey && !strings.Contains(body, DefaultKey) {
-			t.Errorf("%s: body missing default key", p.Key)
+		if p.NeedsKey && !strings.Contains(body, Key16("testkey")) {
+			t.Errorf("%s: body missing explicit test key", p.Key)
 		}
 		if gen.Notes == "" {
 			t.Errorf("%s: empty notes", p.Key)
@@ -77,7 +81,7 @@ func TestGenerateCustomPasswordAndKey(t *testing.T) {
 		t.Errorf("Filename = %q", gen.Filename)
 	}
 
-	gen, err = Generate(GenerateRequest{Preset: "php-xor", Key: "0123456789abcdef"})
+	gen, err = Generate(GenerateRequest{Preset: "php-xor", Password: "pass", Key: "0123456789abcdef"})
 	if err != nil {
 		t.Fatalf("Generate xor: %v", err)
 	}
@@ -135,7 +139,7 @@ func TestGenerateCustomTemplate(t *testing.T) {
 	}
 
 	// A preset only supplies defaults for fields the caller left empty.
-	gen, err = Generate(GenerateRequest{Preset: "jsp-cmd", Template: `<% out.print("{{password}}"); %>`, Language: ""})
+	gen, err = Generate(GenerateRequest{Preset: "jsp-cmd", Password: "pass", Template: `<% out.print("{{password}}"); %>`, Language: ""})
 	if err != nil {
 		t.Fatalf("Generate preset+template: %v", err)
 	}
@@ -148,7 +152,7 @@ func TestGenerateCustomTemplate(t *testing.T) {
 }
 
 func TestKey16(t *testing.T) {
-	if got := Key16(""); got != DefaultKey {
+	if got := Key16(""); got != "" {
 		t.Errorf("empty key = %q", got)
 	}
 	if got := Key16("abc"); got != "abcabcabcabcabca" {
@@ -157,8 +161,8 @@ func TestKey16(t *testing.T) {
 	if got := Key16("0123456789abcdefXYZ"); got != "0123456789abcdef" {
 		t.Errorf("long key = %q", got)
 	}
-	if got := Key16(DefaultKey); got != DefaultKey {
-		t.Errorf("default key changed: %q", got)
+	if got := Key16("0123456789abcdef"); got != "0123456789abcdef" {
+		t.Errorf("16-byte key changed: %q", got)
 	}
 }
 

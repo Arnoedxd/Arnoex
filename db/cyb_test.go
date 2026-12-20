@@ -26,7 +26,7 @@ func TestCYBOverviewReadsMirroredData(t *testing.T) {
 		{"fact", "confirmed", "cyb", `{"summary":"CYB 同步事实","detail":"详细内容"}`},
 		{"hint", "active", "cyb", `{"text":"CYB 正在验证的方向"}`},
 		{"finding", "confirmed", "cyb", `{"name":"CYB 同步发现","summary":"摘要"}`},
-		{"fact", "confirmed", "planner", `{"summary":"不应出现的 ARTEX 事实"}`},
+		{"fact", "confirmed", "planner", `{"summary":"不应出现的 ARNOEX 事实"}`},
 	} {
 		if _, err := d.Exec(`INSERT INTO exploration_nodes(exploration_id, kind, state, origin, payload) VALUES($1,$2,$3,$4,$5)`,
 			expID, q.kind, q.state, q.origin, q.payload); err != nil {

@@ -30,8 +30,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/jaykwok/artex/db"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
+	"github.com/Arnoedxd/Arnoex/db"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	einotool "github.com/cloudwego/eino/components/tool"
 	mproxy "github.com/lqqyt2423/go-mitmproxy/proxy"
 	_ "modernc.org/sqlite"
@@ -2068,7 +2068,7 @@ func (t *Traffic) Tools() []einotool.BaseTool {
 			}
 			note := ""
 			if strings.HasPrefix(a.ID, "browser-") {
-				note = "[浏览器导入：未由 ARTEX 复测，身份头或响应正文可能省略；不能以缺失正文判断目标响应。]\n"
+				note = "[浏览器导入：未由 ARNOEX 复测，身份头或响应正文可能省略；不能以缺失正文判断目标响应。]\n"
 			}
 			return note + "=== REQUEST ===\n" + clip(req, 2500) + "\n\n=== RESPONSE ===\n" + clip(resp, 4000), nil
 		},

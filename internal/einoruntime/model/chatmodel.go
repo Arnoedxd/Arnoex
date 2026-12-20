@@ -18,12 +18,12 @@ var _ einomodel.ToolCallingChatModel = (*ChatModel)(nil)
 // GetType identifies the wire protocol for Eino callbacks.RunInfo.
 func (m *ChatModel) GetType() string {
 	if m == nil || m.cfg.Format == "" {
-		return "artex"
+		return "arnoex"
 	}
-	return "artex:" + string(m.cfg.Format)
+	return "arnoex:" + string(m.cfg.Format)
 }
 
-// ChatModel is ARTEX's pure-Go net/http implementation of Eino's
+// ChatModel is ARNOEX's pure-Go net/http implementation of Eino's
 // model.ToolCallingChatModel. It is immutable after construction and safe to
 // share across goroutines; WithTools returns a lightweight derived copy.
 type ChatModel struct {

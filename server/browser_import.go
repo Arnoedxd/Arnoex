@@ -1,8 +1,8 @@
 package server
 
 import (
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/traffic"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/traffic"
 	"net/http"
 	"strconv"
 )
@@ -30,7 +30,7 @@ func (s *Server) browserImport(w http.ResponseWriter, r *http.Request) {
 	defer s.engine.decInflight(t.ID)
 	tr := s.m.Traffic()
 	if tr == nil {
-	writeErr(w, 409, "traffic store unavailable; start ARNOEX with the recording proxy enabled")
+		writeErr(w, 409, "traffic store unavailable; start ARNOEX with the recording proxy enabled")
 		return
 	}
 	if a.CreateIntent && !s.m.TrafficEnabled() {

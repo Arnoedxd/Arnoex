@@ -46,7 +46,7 @@ type LLMProfile struct {
 	Streaming bool `json:"streaming"`
 	// SupportsVision controls whether this model accepts multimodal image inputs
 	// directly (true by default for modern vision models; toggle off for text-only
-	// endpoints like DeepSeek R1 so ARTEX degrades cleanly and optionally enables
+	// endpoints like DeepSeek R1 so ARNOEX degrades cleanly and optionally enables
 	// analyze_image fallback).
 	SupportsVision bool `json:"supports_vision"`
 	// MaxTokens caps a single reply's output in tokens. 0 = send no cap and let

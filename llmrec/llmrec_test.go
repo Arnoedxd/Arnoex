@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jaykwok/artex/db"
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
+	"github.com/Arnoedxd/Arnoex/db"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
 	"github.com/google/uuid"

@@ -23,7 +23,7 @@ func SanitizeInheritedEnv(env []string) []string {
 
 func isSensitiveInheritedEnvKey(key string) bool {
 	u := strings.ToUpper(strings.TrimSpace(key))
-	if strings.HasPrefix(u, "DSH_") || strings.HasPrefix(u, "ARTEX_") {
+	if strings.HasPrefix(u, "DSH_") || strings.HasPrefix(u, "ARNOEX_") {
 		return true
 	}
 	switch u {

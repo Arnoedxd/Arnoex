@@ -6,7 +6,7 @@ import { defineConfig, loadEnv } from "vite";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
-  const backend = env.ARNOEX_API || env.ARTEX_API || env.AUTOPENTEST_API || "http://127.0.0.1:8787";
+  const backend = env.ARNOEX_API || env.ARNOEX_API || env.AUTOPENTEST_API || "http://127.0.0.1:8787";
   const isMock = env.VITE_MOCK === "1";
 
   return {

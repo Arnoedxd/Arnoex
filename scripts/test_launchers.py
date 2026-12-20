@@ -1,4 +1,4 @@
-"""Portable launcher regressions; no real ARTEX server is started."""
+"""Portable launcher regressions; no real ARNOEX server is started."""
 import os
 from pathlib import Path
 import shutil
@@ -32,7 +32,7 @@ class ScriptFormatTests(unittest.TestCase):
 class WindowsLauncherTests(unittest.TestCase):
     def test_missing_binary_across_code_pages(self):
         for code_page in (437, 936, 65001):
-            with self.subTest(code_page=code_page), tempfile.TemporaryDirectory(prefix='artex launcher ') as folder:
+            with self.subTest(code_page=code_page), tempfile.TemporaryDirectory(prefix='arnoex launcher ') as folder:
                 shutil.copyfile(ROOT / 'start.bat', Path(folder) / 'start.bat')
                 result = subprocess.run(
                     [os.environ['COMSPEC'], '/d', '/c', f'chcp {code_page} >nul & start.bat'],
@@ -41,7 +41,7 @@ class WindowsLauncherTests(unittest.TestCase):
                 )
                 self.assertEqual(result.returncode, 1)
                 self.assertEqual(result.stdout, b'')
-                self.assertEqual(result.stderr.strip(), b'[artex] Executable not found: artex.exe')
+                self.assertEqual(result.stderr.strip(), b'[arnoex] Executable not found: arnoex.exe')
                 self.assertEqual([p.name for p in Path(folder).iterdir()], ['start.bat'])
 
 
@@ -56,7 +56,7 @@ class UnixLauncherTests(unittest.TestCase):
     def launch(self, folder, shell, backend):
         target = Path(folder)
         shutil.copyfile(ROOT / 'start.sh', target / 'start.sh')
-        stub = target / 'artex'
+        stub = target / 'arnoex'
         stub.write_text('#!/bin/sh\n' + backend, encoding='utf-8')
         stub.chmod(0o755)
         return subprocess.Popen(
@@ -81,7 +81,7 @@ printf '%s' "$attempt" > attempts
 case "$attempt" in 1) exit 75;; 2) exit 9;; *) exit 0;; esac
 '''
         for shell in ('sh', 'bash'):
-            with self.subTest(shell=shell), tempfile.TemporaryDirectory(prefix='artex launcher ') as folder:
+            with self.subTest(shell=shell), tempfile.TemporaryDirectory(prefix='arnoex launcher ') as folder:
                 proc = self.launch(folder, shell, backend)
                 try:
                     stdout, stderr = proc.communicate(timeout=8)
@@ -90,14 +90,14 @@ case "$attempt" in 1) exit 75;; 2) exit 9;; *) exit 0;; esac
                     self.assertIn('请求重启', stdout)
                     self.assertIn('正常退出', stdout)
                     self.assertIn('code=9', stderr)
-                    self.assertEqual({p.name for p in Path(folder).iterdir()}, {'start.sh', 'artex', 'attempts'})
+                    self.assertEqual({p.name for p in Path(folder).iterdir()}, {'start.sh', 'arnoex', 'attempts'})
                 finally:
                     self.finish(proc)
 
     def test_stop_during_retry_does_not_restart(self):
         backend = 'echo attempt >> attempts\nexit 9\n'
         for shell in ('sh', 'bash'):
-            with self.subTest(shell=shell), tempfile.TemporaryDirectory(prefix='artex launcher ') as folder:
+            with self.subTest(shell=shell), tempfile.TemporaryDirectory(prefix='arnoex launcher ') as folder:
                 proc = self.launch(folder, shell, backend)
                 try:
                     # Let the retry backoff grow, so a blocking sleep is observable.
@@ -124,7 +124,7 @@ echo ready > ready
 while :; do sleep 0.1; done
 '''
         for shell in ('sh', 'bash'):
-            with self.subTest(shell=shell), tempfile.TemporaryDirectory(prefix='artex launcher ') as folder:
+            with self.subTest(shell=shell), tempfile.TemporaryDirectory(prefix='arnoex launcher ') as folder:
                 proc = self.launch(folder, shell, backend)
                 try:
                     deadline = time.monotonic() + 5
@@ -142,7 +142,7 @@ while :; do sleep 0.1; done
     @unittest.skipUnless(shutil.which('zip'), 'zip required')
     def test_release_archive_script_formats(self):
         # Exercise the real packaging path with a fake compiler and CRLF inputs.
-        with tempfile.TemporaryDirectory(prefix='artex package ') as folder:
+        with tempfile.TemporaryDirectory(prefix='arnoex package ') as folder:
             root = Path(folder)
             for directory in ('scripts', 'server/webui/dist', 'bin'):
                 root.joinpath(directory).mkdir(parents=True)
@@ -171,8 +171,8 @@ exit 1
             result = subprocess.run(
                 ['bash', 'build.sh', '--release'], cwd=root,
                 env={**os.environ, 'PATH': str(root / 'bin') + os.pathsep + os.environ['PATH'],
-                     'ARTEX_SKIP_FRONTEND': '1', 'ARTEX_BUILD_VERSION': 'test', 'ARTEX_COMPRESS': 'off',
-                     'ARTEX_TARGETS': 'linux/amd64,linux/arm64,darwin/amd64,darwin/arm64,windows/amd64'},
+                     'ARNOEX_SKIP_FRONTEND': '1', 'ARNOEX_BUILD_VERSION': 'test', 'ARNOEX_COMPRESS': 'off',
+                     'ARNOEX_TARGETS': 'linux/amd64,linux/arm64,darwin/amd64,darwin/arm64,windows/amd64'},
                 capture_output=True, text=True, timeout=20,
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -181,7 +181,7 @@ exit 1
             for path in archives:
                 with self.subTest(archive=path.name), zipfile.ZipFile(path) as archive:
                     prefix = path.stem + '/'
-                    self.assertIn(prefix + 'plugins/artex-browser-extension/manifest.json', archive.namelist())
+                    self.assertIn(prefix + 'plugins/arnoex-browser-extension/manifest.json', archive.namelist())
                     self.assertIn(prefix + 'unrestricted-prompt.md', archive.namelist())
                     self.assertIn(prefix + 'LICENSE', archive.namelist())
                     self.assertIn(prefix + 'NOTICE', archive.namelist())

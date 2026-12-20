@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	"github.com/cloudwego/eino/schema"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
 )
 
 func TestHTTPClientModern2026Protocol(t *testing.T) {
@@ -183,7 +183,7 @@ func TestHTTPClientFallsBackToLegacy2025WithoutTrippingBreaker(t *testing.T) {
 
 // TestHelperMCPStdioModern2026Server speaks strict MCP 2026-07-28 over stdio.
 func TestHelperMCPStdioModern2026Server(t *testing.T) {
-	if os.Getenv("ARTEX_TEST_MCP_STDIO_2026") != "1" {
+	if os.Getenv("ARNOEX_TEST_MCP_STDIO_2026") != "1" {
 		return
 	}
 	sc := bufio.NewScanner(os.Stdin)
@@ -242,7 +242,7 @@ func TestStdioClientModern2026HandshakeListAndCall(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	cl, err := NewStdio(ctx, "browser", os.Args[0], map[string]string{"ARTEX_TEST_MCP_STDIO_2026": "1"},
+	cl, err := NewStdio(ctx, "browser", os.Args[0], map[string]string{"ARNOEX_TEST_MCP_STDIO_2026": "1"},
 		"-test.run=^TestHelperMCPStdioModern2026Server$")
 	if err != nil {
 		t.Fatalf("NewStdio(2026): %v", err)

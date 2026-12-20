@@ -1,5 +1,5 @@
 // Package agent wires real LLM-driven planner and work agents (on top of the
-// agent-core SDK) to the dual SQLite graph. See docs/ARTEX-架构设计.md
+// agent-core SDK) to the dual SQLite graph. See docs/ARNOEX-架构设计.md
 // §4.3 (planner) and §4.4 (work agent).
 //
 // Provider configuration is read from the environment so the system runs with
@@ -18,9 +18,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
-	"github.com/jaykwok/artex/llmrec"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
+	"github.com/Arnoedxd/Arnoex/llmrec"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
 	"github.com/google/uuid"
@@ -146,13 +146,13 @@ func compactionConfig(windowTokens int, cm model.ToolCallingChatModel, workDir s
 
 // FromEnv resolves the LLM provider config:
 //
-//	ARTEX_LLM_PROVIDER = anthropic|openai (default: inferred from keys)
-//	ARTEX_LLM_MODEL    = model id        (default: per provider)
-//	ARTEX_LLM_BASE_URL = endpoint        (optional)
-//	ARTEX_LLM_PROXY    = proxy URL        (optional; http/https/socks5)
+//	ARNOEX_LLM_PROVIDER = anthropic|openai (default: inferred from keys)
+//	ARNOEX_LLM_MODEL    = model id        (default: per provider)
+//	ARNOEX_LLM_BASE_URL = endpoint        (optional)
+//	ARNOEX_LLM_PROXY    = proxy URL        (optional; http/https/socks5)
 //	ANTHROPIC_API_KEY / OPENAI_API_KEY         = credentials
 func FromEnv() (Config, bool) {
-	prov := os.Getenv("ARTEX_LLM_PROVIDER")
+	prov := os.Getenv("ARNOEX_LLM_PROVIDER")
 	anthKey := os.Getenv("ANTHROPIC_API_KEY")
 	oaiKey := os.Getenv("OPENAI_API_KEY")
 
@@ -168,13 +168,13 @@ func FromEnv() (Config, bool) {
 	}
 
 	c := Config{
-		BaseURL: os.Getenv("ARTEX_LLM_BASE_URL"),
-		Model:   os.Getenv("ARTEX_LLM_MODEL"),
-		Proxy:   strings.TrimSpace(os.Getenv("ARTEX_LLM_PROXY")),
-		// 默认流式;ARTEX_LLM_STREAM=false/0/off 显式关闭走非流式。
-		Stream: !isFalsy(os.Getenv("ARTEX_LLM_STREAM")),
-		// 默认开启直接读图;ARTEX_LLM_VISION=false/0/off 显式关闭（纯文本模型）。
-		DisableVision: isFalsy(os.Getenv("ARTEX_LLM_VISION")),
+		BaseURL: os.Getenv("ARNOEX_LLM_BASE_URL"),
+		Model:   os.Getenv("ARNOEX_LLM_MODEL"),
+		Proxy:   strings.TrimSpace(os.Getenv("ARNOEX_LLM_PROXY")),
+		// 默认流式;ARNOEX_LLM_STREAM=false/0/off 显式关闭走非流式。
+		Stream: !isFalsy(os.Getenv("ARNOEX_LLM_STREAM")),
+		// 默认开启直接读图;ARNOEX_LLM_VISION=false/0/off 显式关闭（纯文本模型）。
+		DisableVision: isFalsy(os.Getenv("ARNOEX_LLM_VISION")),
 	}
 	switch prov {
 	case "openai":
@@ -261,7 +261,7 @@ func (c Config) Provider() string {
 	return "anthropic"
 }
 
-// NewChatModel builds ARTEX's pure-Go Eino model.ToolCallingChatModel using
+// NewChatModel builds ARNOEX's pure-Go Eino model.ToolCallingChatModel using
 // captureTransport (SessionHeaderKey, llmrec raw wire capture) and all gateway
 // compatibility knobs.
 func (c Config) NewChatModel() (model.ToolCallingChatModel, error) {

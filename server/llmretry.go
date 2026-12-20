@@ -3,8 +3,8 @@ package server
 import (
 	"time"
 
-	"github.com/jaykwok/artex/agent"
-	"github.com/jaykwok/artex/db"
+	"github.com/Arnoedxd/Arnoex/agent"
+	"github.com/Arnoedxd/Arnoex/db"
 )
 
 // 重试策略的服务端解析，见 docs/LLM重试设计.md。五层里：

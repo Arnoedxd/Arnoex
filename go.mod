@@ -1,4 +1,4 @@
-module github.com/jaykwok/artex
+module github.com/Arnoedxd/Arnoex
 
 go 1.27.5
 

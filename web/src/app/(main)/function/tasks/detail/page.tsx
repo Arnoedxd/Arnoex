@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
-import { ArchiveIcon, ArrowLeftIcon, BrainIcon, CheckIcon, CircleAlertIcon, PauseIcon, PlayIcon } from "lucide-react";
+import { ArchiveIcon, ArrowLeftIcon, BrainIcon, CheckIcon, CircleAlertIcon, PauseIcon, PlayIcon, ShieldCheckIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { StatusBadge } from "@/components/status-badge";
@@ -40,6 +40,7 @@ import { useVisibleInterval } from "@/hooks/use-visible-interval";
 import type { LLMProfile, Task } from "@/lib/types";
 
 import { AssetsTab } from "./_tabs/assets-tab";
+import { AuditTab } from "./_tabs/audit-tab";
 import { BroadcastTab } from "./_tabs/broadcast-tab";
 import { CoverageGraphTab } from "./_tabs/coverage-graph-tab";
 import { FindingsTab } from "./_tabs/findings-tab";
@@ -60,6 +61,7 @@ const TABS = [
   { value: "assets", label: "测试资产" },
   { value: "coverage", label: "资产覆盖图" },
   { value: "intercept", label: "拦截审批" },
+  { value: "audit", label: "审计" },
   { value: "report", label: "报告" },
 ];
 
@@ -394,6 +396,12 @@ export default function TaskDetailPage() {
           <code className="hidden rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground sm:inline">
             {task.id}
           </code>
+          <Button asChild size="sm" variant="outline" className="h-7 gap-1 px-2 text-xs">
+            <Link to={`/system/trace?task=${encodeURIComponent(task.id)}`}>
+              <ShieldCheckIcon className="size-3.5" />
+              审计
+            </Link>
+          </Button>
           <Separator orientation="vertical" className="mx-1 hidden h-4 sm:block" />
           <TaskLLMControl task={task} profiles={profiles} onUpdated={load} />
           <StatusBadge domain={terminal ? "task" : "engine"} value={terminal ? task.status : engineMode} dot />
@@ -473,6 +481,9 @@ export default function TaskDetailPage() {
         </TabsContent>
         <TabsContent value="intercept" className="mt-0">
           <InterceptTab taskId={id} />
+        </TabsContent>
+        <TabsContent value="audit" className="mt-0">
+          <AuditTab key={id} taskId={id} />
         </TabsContent>
         <TabsContent value="report" className="mt-0">
           <ReportTab taskId={id} />

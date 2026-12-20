@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/intercept"
-	"github.com/jaykwok/artex/internal/einoruntime/trace"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/intercept"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/trace"
 )
 
 func TestConversationStreamReplayLiveAndStatus(t *testing.T) {
@@ -219,7 +219,7 @@ func TestBroadcasterEvictsSlowSubscriberOnPersistedOverflow(t *testing.T) {
 }
 
 func TestSSEDisconnectsOnPasswordChangeAndOfflineReset(t *testing.T) {
-	t.Setenv("ARTEX_DB_PATH", filepath.Join(t.TempDir(), "auth-sse.db"))
+	t.Setenv("ARNOEX_DB_PATH", filepath.Join(t.TempDir(), "auth-sse.db"))
 	m, err := NewManager(t.TempDir(), "")
 	if err != nil {
 		t.Fatal(err)
@@ -295,7 +295,7 @@ func TestSSEDisconnectsOnPasswordChangeAndOfflineReset(t *testing.T) {
 
 	// 2) Login with new password, open a fresh SSE, then simulate out-of-process reset in SQLite.
 	loginReq, _ := http.NewRequest(http.MethodPost, ts.URL+"/api/auth/login",
-		strings.NewReader(`{"username":"ARTEX","password":"newpassword456"}`))
+		strings.NewReader(`{"username":"ARNOEX","password":"newpassword456"}`))
 	loginResp, err := http.DefaultClient.Do(loginReq)
 	if err != nil || loginResp.StatusCode != 200 {
 		t.Fatalf("login err=%v status=%v", err, loginResp)
@@ -318,7 +318,7 @@ func TestSSEDisconnectsOnPasswordChangeAndOfflineReset(t *testing.T) {
 }
 
 func TestCompareAndSetSettingPreventsConcurrentPasswordOverwrite(t *testing.T) {
-	t.Setenv("ARTEX_DB_PATH", filepath.Join(t.TempDir(), "auth-cas.db"))
+	t.Setenv("ARNOEX_DB_PATH", filepath.Join(t.TempDir(), "auth-cas.db"))
 	m, err := NewManager(t.TempDir(), "")
 	if err != nil {
 		t.Fatal(err)
@@ -374,7 +374,7 @@ func TestGetTracesEndpoint(t *testing.T) {
 }
 
 func TestStandaloneConversationApprovalCardPublishesOverSSE(t *testing.T) {
-	t.Setenv("ARTEX_DB_PATH", filepath.Join(t.TempDir(), "conv-approval-sse.db"))
+	t.Setenv("ARNOEX_DB_PATH", filepath.Join(t.TempDir(), "conv-approval-sse.db"))
 	m, err := NewManager(t.TempDir(), "")
 	if err != nil {
 		t.Fatal(err)
@@ -462,7 +462,7 @@ func TestStandaloneConversationApprovalCardPublishesOverSSE(t *testing.T) {
 }
 
 func TestSSEDisconnectsWhenAuthDataSourceUnavailable(t *testing.T) {
-	t.Setenv("ARTEX_DB_PATH", filepath.Join(t.TempDir(), "sse-auth-db-fail.db"))
+	t.Setenv("ARNOEX_DB_PATH", filepath.Join(t.TempDir(), "sse-auth-db-fail.db"))
 	m, err := NewManager(t.TempDir(), "")
 	if err != nil {
 		t.Fatal(err)

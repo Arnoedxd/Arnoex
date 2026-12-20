@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jaykwok/artex/db"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
+	"github.com/Arnoedxd/Arnoex/db"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	"github.com/cloudwego/eino/adk"
 	einotool "github.com/cloudwego/eino/components/tool"
 )
@@ -107,10 +107,10 @@ type ToolSet struct {
 	// round is told the round was fired by a new hint and spells the hint out, instead of
 	// the planner having to spot it folded into the graph overview. Wired for the main
 	// agent + cross-task orchestration; nil elsewhere → falls back to the bare notify.
-	notifyHint func(texts []string)
-	advisor AdvisorFunc
+	notifyHint      func(texts []string)
+	advisor         AdvisorFunc
 	advisorIntentID int64
-	advisorCalls int
+	advisorCalls    int
 }
 
 // SetNotifyGoal wires the goal-add trigger callback (see ToolSet.notifyGoal). Set only

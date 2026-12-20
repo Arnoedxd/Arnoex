@@ -87,6 +87,11 @@ func journalArgsHash(args string) string {
 	return hex.EncodeToString(sum[:])
 }
 
+func journalTextHash(v string) string {
+	sum := sha256.Sum256([]byte(v))
+	return hex.EncodeToString(sum[:])
+}
+
 // ToolJournalRecorder is the per-worker-run adapter satisfying the runtime
 // middleware.ToolJournalRecorder interface. Writes use their own short-lived
 // context so cancellation of the run never loses the started/finished record.
@@ -110,10 +115,12 @@ func (r *ToolJournalRecorder) ToolCallStarted(_ context.Context, callID, toolNam
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
+	argsHash := journalArgsHash(args)
+	sideEffect := ToolMayHaveSideEffects(toolName)
 	res, err := r.store.db.ExecContext(ctx, `
 INSERT INTO task_tool_journal(task_id, intent_id, run_id, call_id, tool_name, args_hash, args_preview, side_effect, status, worker)
 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-		r.taskID, r.intentID, r.runID, callID, toolName, journalArgsHash(args), clipJournalPreview(args, 400), ToolMayHaveSideEffects(toolName), ToolJournalStarted, r.worker)
+		r.taskID, r.intentID, r.runID, callID, toolName, argsHash, clipJournalPreview(args, 400), sideEffect, ToolJournalStarted, r.worker)
 	if err != nil {
 		log.Printf("[journal] start %s (task=%d intent=%d): %v", toolName, r.taskID, r.intentID, err)
 		return 0
@@ -121,6 +128,26 @@ VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
 	id, _ := res.LastInsertId()
 	if id > 0 {
 		r.started++
+		if _, aerr := r.store.db.AppendAuditEvent(context.Background(), AuditEventInput{
+			TaskID:     r.taskID,
+			EventType:  "tool.started",
+			Actor:      r.worker,
+			IntentID:   r.intentID,
+			RunID:      r.runID,
+			ToolCallID: callID,
+			ToolName:   toolName,
+			Status:     ToolJournalStarted,
+			Payload: map[string]any{
+				"journal_id":   id,
+				"args_sha256":  argsHash,
+				"side_effect":  sideEffect,
+				"worker":       r.worker,
+				"run_id":       r.runID,
+				"tool_call_id": callID,
+			},
+		}); aerr != nil {
+			log.Printf("[audit] tool.started %s id=%d: %v", toolName, id, aerr)
+		}
 	}
 	return id
 }
@@ -139,6 +166,35 @@ UPDATE task_tool_journal
 SET status=$1, output_preview=$2, is_error=$3, finished_at=now()
 WHERE id=$4 AND status=$5`, status, clipJournalPreview(output, 400), isErr, id, ToolJournalStarted); err != nil {
 		log.Printf("[journal] finish %s id=%d: %v", status, id, err)
+	}
+	var taskID, intentID int64
+	var runID, callID, toolName, worker string
+	if err := r.store.db.QueryRowContext(ctx, `
+SELECT task_id, intent_id, run_id, call_id, tool_name, worker FROM task_tool_journal WHERE id=$1`, id).
+		Scan(&taskID, &intentID, &runID, &callID, &toolName, &worker); err != nil {
+		log.Printf("[audit] read journal %d for finish: %v", id, err)
+		return
+	}
+	eventType := "tool." + status
+	if _, aerr := r.store.db.AppendAuditEvent(context.Background(), AuditEventInput{
+		TaskID:     taskID,
+		EventType:  eventType,
+		Actor:      worker,
+		IntentID:   intentID,
+		RunID:      runID,
+		ToolCallID: callID,
+		ToolName:   toolName,
+		Status:     status,
+		Payload: map[string]any{
+			"journal_id":    id,
+			"output_sha256": journalTextHash(output),
+			"is_error":      isErr,
+			"worker":        worker,
+			"run_id":        runID,
+			"tool_call_id":  callID,
+		},
+	}); aerr != nil {
+		log.Printf("[audit] %s %s id=%d: %v", eventType, toolName, id, aerr)
 	}
 }
 
@@ -185,6 +241,25 @@ func (s *ExplorationStore) IntentJournalEntries(intentID int64) ([]*ToolJournalE
 		return nil, nil
 	}
 	rows, err := s.db.Query(`SELECT `+toolJournalCols+` FROM task_tool_journal WHERE intent_id=$1 ORDER BY id`, intentID)
+	return scanToolJournalRows(rows, err)
+}
+
+// TaskJournalEntries returns the most recent durable tool-journal rows for a
+// task in ascending order. The trace API uses this to expose the durable
+// before/after execution evidence alongside the append-only audit ledger.
+func (d *DB) TaskJournalEntries(taskID int64, limit int) ([]*ToolJournalEntry, error) {
+	if d == nil || taskID <= 0 {
+		return nil, nil
+	}
+	if limit <= 0 {
+		limit = 200
+	}
+	if limit > 1000 {
+		limit = 1000
+	}
+	rows, err := d.Query(`SELECT `+toolJournalCols+` FROM (
+  SELECT `+toolJournalCols+` FROM task_tool_journal WHERE task_id=$1 ORDER BY id DESC LIMIT $2
+) ORDER BY id ASC`, taskID, limit)
 	return scanToolJournalRows(rows, err)
 }
 

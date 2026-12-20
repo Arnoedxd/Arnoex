@@ -8,12 +8,13 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/intercept"
-	"github.com/jaykwok/artex/internal/einoruntime/runner"
-	einotool "github.com/cloudwego/eino/components/tool"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/intercept"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/runner"
 	"github.com/cloudwego/eino/components/model"
+	einotool "github.com/cloudwego/eino/components/tool"
 )
 
 // Planner is the event-driven LLM planner (docs §4.3): each time the asset or
@@ -378,6 +379,9 @@ func (p *Planner) Plan(ctx context.Context, taskID int64, as *db.AssetStore, ts 
 		RunContext:   &rc,
 		NonStreaming: p.nonStreaming(),
 		MaxTokens:    p.maxTokens(),
+	}
+	if ts != nil {
+		opts.ToolJournal = ts.ToolJournal(taskID, 0, fmt.Sprintf("planner-%d-%d", taskID, time.Now().UnixNano()), "planner")
 	}
 
 	lead := "刚有具体变动（见下面的【本次触发本轮的实际变动】），据此规划下一步："

@@ -18,7 +18,7 @@ import (
 // InteractiveShellDisabled reports whether interactive PTY sessions are unavailable or disabled via env.
 func InteractiveShellDisabled() bool {
 	return os.Getenv("AGENT_CORE_DISABLE_INTERACTIVE_SHELL") == "1" ||
-		os.Getenv("ARTEX_DISABLE_INTERACTIVE_SHELL") == "1"
+		os.Getenv("ARNOEX_DISABLE_INTERACTIVE_SHELL") == "1"
 }
 
 type ptySession struct {

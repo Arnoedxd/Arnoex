@@ -13,7 +13,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	pgdb "github.com/jaykwok/artex/db"
+	pgdb "github.com/Arnoedxd/Arnoex/db"
 	"github.com/google/uuid"
 )
 
@@ -406,7 +406,7 @@ func validateWorkspaceDatabase(pg *pgdb.DB, dir string) error {
 	}
 	rel, err := filepath.Rel(canonical, dbPath)
 	if err == nil && (rel == "." || filepath.IsLocal(rel)) {
-		return fmt.Errorf("ARTEX_DB_PATH must be outside the managed workspace")
+		return fmt.Errorf("ARNOEX_DB_PATH must be outside the managed workspace")
 	}
 	return nil
 }

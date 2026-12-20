@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/media"
 	"github.com/bmatcuk/doublestar/v4"
 	"github.com/cloudwego/eino/schema"
-	"github.com/jaykwok/artex/internal/einoruntime/media"
 )
 
 // NewReadTool reads a UTF-8 file with optional 1-based offset and line limit, or

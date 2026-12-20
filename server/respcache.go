@@ -24,10 +24,10 @@ const cacheMaxEntries = 64
 const cacheMaxTotal = 32 << 20 // 32 MB
 
 type cacheEntry struct {
-	status  int
-	header  http.Header
-	body    []byte
-	stored  time.Time
+	status int
+	header http.Header
+	body   []byte
+	stored time.Time
 }
 
 type respCache struct {

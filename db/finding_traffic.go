@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jaykwok/artex/notify"
+	"github.com/Arnoedxd/Arnoex/notify"
 )
 
 var (
@@ -20,7 +20,7 @@ var (
 	ErrEvidenceNotFound = errors.New("流量证据不存在")
 )
 
-// One ARTEX process owns its local files. File-only restore/export operations
+// One ARNOEX process owns its local files. File-only restore/export operations
 // must exclude evidence GC without reserving SQLite's writer: their callbacks
 // may need to start a separate database transaction.
 var evidenceFilesystemLock = make(chan struct{}, 1)
@@ -520,6 +520,19 @@ func (d *DB) SetFindingReportVersionByNodeID(ctx context.Context, nodeID int64, 
 			return err
 		}
 		n, err = res.RowsAffected()
+		if err == nil && n > 0 {
+			var taskID int64
+			_ = tx.QueryRow(`SELECT COALESCE(task_id,0) FROM findings WHERE id=$1`, id).Scan(&taskID)
+			if _, aerr := d.appendAuditEventTx(ctx, tx, AuditEventInput{
+				TaskID: taskID, EventType: "finding.report.updated", Actor: "reporter",
+				Payload: map[string]any{
+					"finding_id": id, "report_sha256": journalTextHash(report), "report_len": len(report),
+					"evidence_version": version,
+				},
+			}); aerr != nil {
+				return aerr
+			}
+		}
 		return err
 	})
 	return

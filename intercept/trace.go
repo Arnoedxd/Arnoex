@@ -11,8 +11,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/Arnoedxd/Arnoex/db"
 	"github.com/cloudwego/eino/compose"
-	"github.com/jaykwok/artex/db"
 )
 
 const (

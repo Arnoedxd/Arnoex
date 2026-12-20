@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jaykwok/artex/config"
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
-	"github.com/jaykwok/artex/internal/toolrun"
+	"github.com/Arnoedxd/Arnoex/config"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
+	"github.com/Arnoedxd/Arnoex/internal/toolrun"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"
 )
@@ -83,7 +83,7 @@ func AugmentTools(ctx context.Context, agentKey string, base []einotool.BaseTool
 	return out, def, cleanup
 }
 
-// buildBuiltinTools builds ARTEX's native Eino built-in toolset (Read/Write/Edit/
+// buildBuiltinTools builds ARNOEX's native Eino built-in toolset (Read/Write/Edit/
 // LS/Glob/Grep/Bash/Sleep/TaskOutput/TaskStop/TaskList/WebFetch/WebSearch) along
 // with its session RunContext and cleanup function.
 func buildBuiltinTools(ctx context.Context, workDir, outputDir, proxyAddr, proxyCACert string, ws WebSearchOpts, exclude ...string) ([]einotool.BaseTool, einotools.RunContext, func()) {

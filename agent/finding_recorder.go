@@ -3,7 +3,7 @@ package agent
 import (
 	"context"
 
-	"github.com/jaykwok/artex/db"
+	"github.com/Arnoedxd/Arnoex/db"
 )
 
 // FindingRecorder is injected by the host; agents never synthesize or copy

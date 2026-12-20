@@ -10,8 +10,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
 	"github.com/cloudwego/eino/schema"
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
 )
 
 // Memory is independent of the main snapshot. Through is a persisted ordinal,

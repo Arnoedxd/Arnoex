@@ -2,7 +2,7 @@
 // Eino's callbacks.HandlerBuilder and adk.WithCallbacks / adk.WithSessionValues.
 // It records nested Agent -> ChatModel / Tool -> Subagent spans with latency,
 // streaming TTFT, token usage, and error status in a bounded in-memory ring
-// buffer (with optional JSON logging via ARTEX_TRACE_LOG=1).
+// buffer (with optional JSON logging via ARNOEX_TRACE_LOG=1).
 package trace
 
 import (
@@ -22,12 +22,12 @@ import (
 	"time"
 	"unicode/utf8"
 
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/callbacks"
 	"github.com/cloudwego/eino/components"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
 )
 
 // Span captures one Eino component invocation (Agent, ChatModel, or Tool).
@@ -171,8 +171,8 @@ var (
 // Default returns the process-wide Eino trace recorder.
 func Default() *Recorder {
 	defaultOnce.Do(func() {
-		logJSON := strings.EqualFold(strings.TrimSpace(os.Getenv("ARTEX_TRACE_LOG")), "1") ||
-			strings.EqualFold(strings.TrimSpace(os.Getenv("ARTEX_TRACE_LOG")), "true")
+		logJSON := strings.EqualFold(strings.TrimSpace(os.Getenv("ARNOEX_TRACE_LOG")), "1") ||
+			strings.EqualFold(strings.TrimSpace(os.Getenv("ARNOEX_TRACE_LOG")), "true")
 		defaultRec = NewRecorder(defaultCapacity, logJSON)
 	})
 	return defaultRec
@@ -475,7 +475,7 @@ var (
 )
 
 // summarizeError produces a bounded, single-line, credential-redacted summary
-// suitable for in-memory trace spans and ARTEX_TRACE_LOG output without storing
+// suitable for in-memory trace spans and ARNOEX_TRACE_LOG output without storing
 // raw multi-hundred-KiB upstream HTTP response bodies.
 func summarizeError(err error) string {
 	if err == nil {

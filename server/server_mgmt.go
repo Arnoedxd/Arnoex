@@ -23,10 +23,10 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/jaykwok/artex/agent"
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
+	"github.com/Arnoedxd/Arnoex/agent"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
 )
 
 // validSkillName checks the agentskills.io name constraints, widened so a skill can
@@ -884,7 +884,7 @@ func (s *Server) pgSaveMCP(w http.ResponseWriter, r *http.Request) {
 	if isNew && m.Enabled {
 		m.ID = id
 		s.mcpSchemas.Invalidate(id)
-	ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 		if derr := s.discoverAndCacheMCP(ctx, &m); derr != nil {
 			log.Printf("[mcp] %s 添加后工具发现失败: %v", m.Name, derr)
 		}

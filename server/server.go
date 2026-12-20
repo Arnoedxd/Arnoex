@@ -19,25 +19,25 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Arnoedxd/Arnoex/agent"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/intercept"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/checkpoint"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/trace"
+	"github.com/Arnoedxd/Arnoex/llmpool"
+	"github.com/Arnoedxd/Arnoex/llmrec"
+	"github.com/Arnoedxd/Arnoex/report"
+	"github.com/Arnoedxd/Arnoex/traffic"
 	"github.com/cloudwego/eino/components/model"
-	"github.com/jaykwok/artex/agent"
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/intercept"
-	"github.com/jaykwok/artex/internal/einoruntime/checkpoint"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
-	"github.com/jaykwok/artex/internal/einoruntime/trace"
-	"github.com/jaykwok/artex/llmpool"
-	"github.com/jaykwok/artex/llmrec"
-	"github.com/jaykwok/artex/report"
-	"github.com/jaykwok/artex/traffic"
 )
 
-// BuildVersion is the backend application version, injected from cmd/artex at
+// BuildVersion is the backend application version, injected from cmd/arnoex at
 // startup (which in turn gets it from -ldflags "-X main.version=<tag>").
 // Defaults to "dev" for local builds. Exposed to the frontend via GET /api/health.
 var BuildVersion = "dev"
 
-// Server exposes the ARTEX backend over a JSON HTTP API for the shadcn/ui
+// Server exposes the ARNOEX backend over a JSON HTTP API for the shadcn/ui
 // frontend.
 type Server struct {
 	m      *Manager
@@ -46,6 +46,7 @@ type Server struct {
 
 	skillDir string // root directory for skill subdirectories
 	jwtKey   []byte // HS256 signing key loaded from / generated into keyDir/jwt.key
+	auditKey []byte // HMAC key for signed audit checkpoints (keyDir/audit.key)
 
 	// authRevokeCh is closed & replaced whenever credentials rotate in-process,
 	// immediately cancelling every live SSE connection. sseAuthCheckInterval
@@ -168,7 +169,11 @@ func New(ctx context.Context, m *Manager, skillDir string, dataDir string, keyDi
 	if err != nil {
 		log.Fatalf("[auth] JWT key: %v", err)
 	}
-	s := &Server{m: m, engine: NewEngine(m), ctx: ctx, skillDir: skillDir, jwtKey: key, chatBusy: map[string]bool{},
+	auditKey, err := loadOrCreateAuditKey(keyDir, dataDir)
+	if err != nil {
+		log.Fatalf("[audit] signing key: %v", err)
+	}
+	s := &Server{m: m, engine: NewEngine(m), ctx: ctx, skillDir: skillDir, jwtKey: key, auditKey: auditKey, chatBusy: map[string]bool{},
 		chatCancel: map[string]context.CancelCauseFunc{}, triggerQ: map[string][]triggeredRun{},
 		triggerActive: map[string]int{}, triggerCfg: map[string]triggerBehavior{},
 		profChatAgents: map[int64]*agent.ChatAgent{},
@@ -693,6 +698,10 @@ func (s *Server) Handler() http.Handler {
 
 	// 页面一键更新。走的是默认的 JWT 鉴权（auth.go 只放行 /api/auth/* 和
 	// /api/health），所以这几个改动程序自身的接口天然需要登录。
+	mux.HandleFunc("GET /api/update/check", s.updateCheck)
+	mux.HandleFunc("POST /api/update/apply", s.updateApply)
+	mux.HandleFunc("POST /api/update/rollback", s.updateRollback)
+	mux.HandleFunc("GET /api/update/stream", s.updateStream)
 
 	mux.HandleFunc("GET /api/tasks", s.listTasks)
 	mux.HandleFunc("POST /api/tasks", s.createTask)
@@ -757,6 +766,24 @@ func (s *Server) Handler() http.Handler {
 	// Durable task recovery: startup recovery summary + operator reconcile
 	mux.HandleFunc("GET /api/recovery/summary", s.recoverySummary)
 	mux.HandleFunc("POST /api/recovery/intents/{id}/reconcile", s.recoveryReconcile)
+	// Traceability: append-only audit ledger, task lineage/trace view and the
+	// versioned mode policy description exposed to UI/operators.
+	mux.HandleFunc("GET /api/tasks/{id}/audit", s.taskAuditEvents)
+	mux.HandleFunc("GET /api/tasks/{id}/trace", s.taskTrace)
+	mux.HandleFunc("GET /api/tasks/{id}/export", s.taskTraceExport)
+	mux.HandleFunc("GET /api/tasks/{id}/policy", s.taskPolicySnapshot)
+	mux.HandleFunc("POST /api/audit/verify", s.auditVerifyChain)
+	mux.HandleFunc("GET /api/audit/export", s.auditExportLedger)
+	mux.HandleFunc("GET /api/audit/events", s.auditListEvents)
+	mux.HandleFunc("GET /api/audit/events.csv", s.auditExportEventsCSV)
+	mux.HandleFunc("GET /api/tasks/{id}/audit.csv", s.taskAuditEventsCSV)
+	mux.HandleFunc("GET /api/audit/export.zip", s.auditExportZip)
+	mux.HandleFunc("POST /api/audit/checkpoint", s.auditCreateCheckpoint)
+	mux.HandleFunc("GET /api/audit/checkpoints", s.auditListCheckpoints)
+	mux.HandleFunc("POST /api/audit/checkpoints/verify", s.auditVerifyCheckpoints)
+	mux.HandleFunc("GET /api/security/mode-policy", s.securityModePolicy)
+	mux.HandleFunc("GET /api/security/tool-capabilities", s.listToolCapabilities)
+	mux.HandleFunc("PUT /api/security/tool-capabilities/{key}", s.setToolCapability)
 	// 无限制（原 WebShell 工作台）：独立任务界面，内置自动破甲
 	mux.HandleFunc("GET /api/shell/mode-info", s.shellModeInfo)
 	mux.HandleFunc("GET /api/shell/tasks", s.listShellTasks)
@@ -1463,17 +1490,17 @@ type createTaskReq struct {
 	CategoryID           *int64   `json:"category_id,omitempty"`
 	Description          string   `json:"description"`
 	Goal                 string   `json:"goal"`
-	LLMProfileID         *int64   `json:"llm_profile_id,omitempty"`    // 指定运行本任务的 LLM 配置;省略/null=用激活配置
-	LLMProfileIDs        []int64  `json:"llm_profile_ids,omitempty"`   // 有序任务级配置链;第一项初始生效
+	LLMProfileID         *int64   `json:"llm_profile_id,omitempty"`         // 指定运行本任务的 LLM 配置;省略/null=用激活配置
+	LLMProfileIDs        []int64  `json:"llm_profile_ids,omitempty"`        // 有序任务级配置链;第一项初始生效
 	LLMMainProfileID     *int64   `json:"llm_main_profile_id,omitempty"`    // 主 Agent 专用 LLM;nil=跟随既有优先级
 	LLMPlannerProfileID  *int64   `json:"llm_planner_profile_id,omitempty"` // 态势研判(planner)专用 LLM
 	LLMWorkerProfileID   *int64   `json:"llm_worker_profile_id,omitempty"`  // Worker 专用 LLM
-	SourceTaskIDs        []string `json:"source_task_ids,omitempty"`   // 仅直接、只读继承的来源任务
-	CompanyIDs           []int64  `json:"company_ids,omitempty"`       // 关联企业范围并快照关联当前企业资产;不复制资产或强制生成意图
-	TimeoutSeconds       int      `json:"timeout_seconds"`             // 任务级超时(秒);0/省略=不限时
-	PlanHeartbeatSeconds int      `json:"plan_heartbeat_seconds"`      // planner 心跳触发间隔(秒);0/省略=默认600(10min);下限=默认=600,低于自动抬到600
-	SeedFirstIntent      *bool    `json:"seed_first_intent,omitempty"` // 创建时直接下发一条种子意图(内容=描述+目标),让 worker 免等首轮 planner 直接开跑;省略/null=默认关闭,走标准先规划再执行。显式传 true 才开(CTF 常一 work 解决时可省掉开跑前的 planner 轮)。
-	CoverageEnabled      *bool    `json:"coverage_enabled,omitempty"`  // 资产覆盖度功能;省略/null=默认开(true)。false=关闭覆盖度计算/展示/自动累积范围+隐藏 add_task_scope/list_untested_assets。company 关联不受影响。
+	SourceTaskIDs        []string `json:"source_task_ids,omitempty"`        // 仅直接、只读继承的来源任务
+	CompanyIDs           []int64  `json:"company_ids,omitempty"`            // 关联企业范围并快照关联当前企业资产;不复制资产或强制生成意图
+	TimeoutSeconds       int      `json:"timeout_seconds"`                  // 任务级超时(秒);0/省略=不限时
+	PlanHeartbeatSeconds int      `json:"plan_heartbeat_seconds"`           // planner 心跳触发间隔(秒);0/省略=默认600(10min);下限=默认=600,低于自动抬到600
+	SeedFirstIntent      *bool    `json:"seed_first_intent,omitempty"`      // 创建时直接下发一条种子意图(内容=描述+目标),让 worker 免等首轮 planner 直接开跑;省略/null=默认关闭,走标准先规划再执行。显式传 true 才开(CTF 常一 work 解决时可省掉开跑前的 planner 轮)。
+	CoverageEnabled      *bool    `json:"coverage_enabled,omitempty"`       // 资产覆盖度功能;省略/null=默认开(true)。false=关闭覆盖度计算/展示/自动累积范围+隐藏 add_task_scope/list_untested_assets。company 关联不受影响。
 }
 
 func (s *Server) createTask(w http.ResponseWriter, r *http.Request) {
@@ -1629,10 +1656,10 @@ func (s *Server) updateTaskLLMRoleProfiles(w http.ResponseWriter, r *http.Reques
 	}
 	t.Notify()
 	writeJSON(w, 200, map[string]any{
-		"id": t.ID,
-		"llm_main_profile_id": req.LLMMainProfileID,
+		"id":                     t.ID,
+		"llm_main_profile_id":    req.LLMMainProfileID,
 		"llm_planner_profile_id": req.LLMPlannerProfileID,
-		"llm_worker_profile_id": req.LLMWorkerProfileID,
+		"llm_worker_profile_id":  req.LLMWorkerProfileID,
 	})
 }
 
@@ -2234,7 +2261,7 @@ func (s *Server) findingsExport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	stage, err := os.MkdirTemp("", "artex-finding-export-")
+	stage, err := os.MkdirTemp("", "arnoex-finding-export-")
 	if err != nil {
 		writeErr(w, 500, err.Error())
 		return

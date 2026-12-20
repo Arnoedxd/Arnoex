@@ -3,7 +3,7 @@ package middleware
 import (
 	"context"
 
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"

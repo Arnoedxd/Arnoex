@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/jaykwok/artex/agent"
-	"github.com/jaykwok/artex/db"
+	"github.com/Arnoedxd/Arnoex/agent"
+	"github.com/Arnoedxd/Arnoex/db"
 	"github.com/cloudwego/eino/schema"
 )
 

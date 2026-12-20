@@ -5,10 +5,10 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/runner"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/internal/einoruntime/runner"
 )
 
 type chunkedDeltaModel struct {

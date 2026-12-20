@@ -9,17 +9,17 @@ import (
 	"strings"
 	"sync"
 
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
+	"github.com/Arnoedxd/Arnoex/sidequestion"
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/adk/middlewares/patchtoolcalls"
 	"github.com/cloudwego/eino/adk/middlewares/reduction"
 	"github.com/cloudwego/eino/adk/middlewares/summarization"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
-	"github.com/jaykwok/artex/sidequestion"
 )
 
-// CompactionConfig configures ARTEX's native Eino compaction stack:
+// CompactionConfig configures ARNOEX's native Eino compaction stack:
 // patchtoolcalls + reduction (truncation + clear) + summarization (with skill
 // preservation & thinking disabled) + reactive 413 retry circuit breaker.
 type CompactionConfig struct {

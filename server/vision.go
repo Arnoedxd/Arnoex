@@ -11,14 +11,14 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Arnoedxd/Arnoex/agent"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/media"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	"github.com/cloudwego/eino/components/model"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"
-	"github.com/jaykwok/artex/agent"
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/internal/einoruntime/media"
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
 )
 
 const visionProfileSetting = "vision_profile_id"
@@ -66,7 +66,7 @@ func (s *Server) setVision(w http.ResponseWriter, r *http.Request) {
 }
 
 // visionTool builds the opt-in analyze_image fallback for text-only profiles
-// (supports_vision=false). It reuses ARTEX's standard media.PrepareImageReader
+// (supports_vision=false). It reuses ARNOEX's standard media.PrepareImageReader
 // and einomodel.ChatModel instead of maintaining a separate HTTP vision stack.
 func (s *Server) visionTool() einotool.InvokableTool {
 	return einotools.NewFuncTool(

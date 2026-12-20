@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/jaykwok/artex/pathguard"
+	"github.com/Arnoedxd/Arnoex/pathguard"
 )
 
 // 集成验证：Guard 的 preToolUse 必须真的挡住"agent 读平台密钥"。

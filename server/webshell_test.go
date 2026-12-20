@@ -16,8 +16,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/webshell"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/webshell"
 )
 
 func TestTaskModeFilterIsolation(t *testing.T) {
@@ -88,7 +88,7 @@ func TestTaskPurgeSnapshotPinning(t *testing.T) {
 	if err := os.WriteFile(p1, []byte("PROMPT-ONE"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("ARTEX_UNRESTRICTED_PROMPT", p1)
+	t.Setenv("ARNOEX_UNRESTRICTED_PROMPT", p1)
 	s := &Server{m: m}
 	a := s.unrestrictedSettings(t1.ID)
 	if a.Prompt != "PROMPT-ONE" || a.Revision() == "" {
@@ -98,7 +98,7 @@ func TestTaskPurgeSnapshotPinning(t *testing.T) {
 	if err := os.WriteFile(p2, []byte("PROMPT-TWO"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("ARTEX_UNRESTRICTED_PROMPT", p2)
+	t.Setenv("ARNOEX_UNRESTRICTED_PROMPT", p2)
 	// Same server cache keeps the pinned settings.
 	if b := s.unrestrictedSettings(t1.ID); b.Prompt != "PROMPT-ONE" {
 		t.Fatalf("cached settings changed: %q", b.Prompt)

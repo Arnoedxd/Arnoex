@@ -15,7 +15,7 @@ import (
 	"strconv"
 	"strings"
 
-	pgdb "github.com/jaykwok/artex/db"
+	pgdb "github.com/Arnoedxd/Arnoex/db"
 	"github.com/klauspost/compress/zstd"
 )
 

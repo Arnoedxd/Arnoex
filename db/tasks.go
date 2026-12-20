@@ -1,6 +1,7 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -51,19 +52,19 @@ type Task struct {
 	LLMProfileID  *int64     `json:"llm_profile_id,omitempty"`
 	// Task-level ordered LLM chain. LLMProfileID remains the compatibility alias
 	// for ActiveLLMProfileID while older API clients still send one profile id.
-	LLMProfileIDs      []int64    `json:"llm_profile_ids,omitempty"`
-	ActiveLLMProfileID *int64     `json:"active_llm_profile_id,omitempty"`
-	LLMMainProfileID    *int64    `json:"llm_main_profile_id,omitempty"`
-	LLMPlannerProfileID *int64    `json:"llm_planner_profile_id,omitempty"`
-	LLMWorkerProfileID  *int64    `json:"llm_worker_profile_id,omitempty"`
-	LLMChainRevision   int64      `json:"-"`
-	LLMFailoverState   string     `json:"llm_failover_state,omitempty"`
-	LLMFailoverReason  string     `json:"llm_failover_reason,omitempty"`
-	SourceTaskIDs      []int64    `json:"source_task_ids,omitempty"`
-	CompanyIDs         []int64    `json:"company_ids,omitempty"`
-	ParentRef          string     `json:"parent_ref,omitempty"` // 父任务 id(编排 spawn 记录;空=顶层)
-	CreatedAt          time.Time  `json:"created_at"`
-	CompletedAt        *time.Time `json:"completed_at,omitempty"` // 进入终态(done/failed/timeout)的时刻;非终态为 nil
+	LLMProfileIDs       []int64    `json:"llm_profile_ids,omitempty"`
+	ActiveLLMProfileID  *int64     `json:"active_llm_profile_id,omitempty"`
+	LLMMainProfileID    *int64     `json:"llm_main_profile_id,omitempty"`
+	LLMPlannerProfileID *int64     `json:"llm_planner_profile_id,omitempty"`
+	LLMWorkerProfileID  *int64     `json:"llm_worker_profile_id,omitempty"`
+	LLMChainRevision    int64      `json:"-"`
+	LLMFailoverState    string     `json:"llm_failover_state,omitempty"`
+	LLMFailoverReason   string     `json:"llm_failover_reason,omitempty"`
+	SourceTaskIDs       []int64    `json:"source_task_ids,omitempty"`
+	CompanyIDs          []int64    `json:"company_ids,omitempty"`
+	ParentRef           string     `json:"parent_ref,omitempty"` // 父任务 id(编排 spawn 记录;空=顶层)
+	CreatedAt           time.Time  `json:"created_at"`
+	CompletedAt         *time.Time `json:"completed_at,omitempty"` // 进入终态(done/failed/timeout)的时刻;非终态为 nil
 	// 任务级超时(见 docs/任务级超时与收尾设计.md)。
 	TimeoutSeconds int        `json:"timeout_seconds"`        // 0=不限时
 	FirstRunAt     *time.Time `json:"first_run_at,omitempty"` // 首次真正开始运行的时刻(非 created_at);nil=尚未运行
@@ -260,19 +261,22 @@ VALUES ($1, 'fact', $2, 0, 'origin', 'system')`, expID, string(originPayload)); 
 		Name: opts.Name, CategoryID: opts.CategoryID, CategoryName: categoryName,
 		Description: description, Goal: goal, Mode: mode, ExplorationID: expID,
 		LLMProfileID: active, ActiveLLMProfileID: active,
-		LLMProfileIDs:  append([]int64(nil), opts.LLMProfileIDs...),
-		LLMMainProfileID: cloneTaskInt64(opts.LLMMainProfileID),
+		LLMProfileIDs:       append([]int64(nil), opts.LLMProfileIDs...),
+		LLMMainProfileID:    cloneTaskInt64(opts.LLMMainProfileID),
 		LLMPlannerProfileID: cloneTaskInt64(opts.LLMPlannerProfileID),
-		LLMWorkerProfileID: cloneTaskInt64(opts.LLMWorkerProfileID),
-		SourceTaskIDs:  append([]int64(nil), opts.SourceTaskIDs...),
-		CompanyIDs:     append([]int64(nil), opts.CompanyIDs...),
-		TimeoutSeconds: opts.TimeoutSeconds, PlanHeartbeatSeconds: opts.PlanHeartbeatSeconds,
+		LLMWorkerProfileID:  cloneTaskInt64(opts.LLMWorkerProfileID),
+		SourceTaskIDs:       append([]int64(nil), opts.SourceTaskIDs...),
+		CompanyIDs:          append([]int64(nil), opts.CompanyIDs...),
+		TimeoutSeconds:      opts.TimeoutSeconds, PlanHeartbeatSeconds: opts.PlanHeartbeatSeconds,
 		CoverageEnabled: coverageEnabled,
 	}
 	if err := tx.QueryRow(`
 INSERT INTO tasks(name, category_id, description, goal, mode, exploration_id, llm_profile_id, active_llm_profile_id, llm_main_profile_id, llm_planner_profile_id, llm_worker_profile_id, timeout_seconds, plan_heartbeat_seconds, coverage_enabled)
 VALUES ($1,$2,$3,$4,$5,$6,$7,$7,$11,$12,$13,$8,$9,$10)
 RETURNING id, status, paused, created_at`, opts.Name, opts.CategoryID, description, goal, mode, expID, active, opts.TimeoutSeconds, opts.PlanHeartbeatSeconds, coverageEnabled, opts.LLMMainProfileID, opts.LLMPlannerProfileID, opts.LLMWorkerProfileID).Scan(&t.ID, &t.Status, &t.Paused, &t.CreatedAt); err != nil {
+		return nil, err
+	}
+	if err := insertTaskPolicySnapshotTx(context.Background(), tx, t.ID, mode); err != nil {
 		return nil, err
 	}
 	if err := insertTaskRelations(tx, t.ID, opts.SourceTaskIDs); err != nil {
@@ -288,6 +292,30 @@ RETURNING id, status, paused, created_at`, opts.Name, opts.CategoryID, descripti
 		t.LLMFailoverState = "default"
 	} else {
 		t.LLMFailoverState = "ready"
+	}
+	// Traceability starts at task creation: pin the mode and profile choices
+	// into the append-only ledger in the same transaction as the task row.
+	if _, err := d.appendAuditEventTx(context.Background(), tx, AuditEventInput{
+		TaskID:    t.ID,
+		TaskMode:  mode,
+		EventType: "task.created",
+		Actor:     "system",
+		Payload: map[string]any{
+			"task_id":                t.ID,
+			"mode":                   mode,
+			"mode_version":           1,
+			"exploration_id":         expID,
+			"source_task_ids":        opts.SourceTaskIDs,
+			"company_ids":            opts.CompanyIDs,
+			"category_id":            opts.CategoryID,
+			"llm_profile_ids":        opts.LLMProfileIDs,
+			"llm_main_profile_id":    opts.LLMMainProfileID,
+			"llm_planner_profile_id": opts.LLMPlannerProfileID,
+			"llm_worker_profile_id":  opts.LLMWorkerProfileID,
+			"coverage_enabled":       coverageEnabled,
+		},
+	}); err != nil {
+		return nil, fmt.Errorf("audit task creation: %w", err)
 	}
 	return t, tx.Commit()
 }

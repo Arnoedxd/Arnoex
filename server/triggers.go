@@ -3,7 +3,7 @@ package server
 import (
 	"net/http"
 
-	"github.com/jaykwok/artex/db"
+	"github.com/Arnoedxd/Arnoex/db"
 )
 
 // ---------- P3 agent triggers (仅自定义 agent) ----------

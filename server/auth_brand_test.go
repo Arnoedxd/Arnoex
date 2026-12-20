@@ -73,7 +73,7 @@ func TestAuthLoginUsesArnoexUsername(t *testing.T) {
 	for _, tc := range []struct{ username, password string }{
 		{adminUsername, "wrong-password"},
 		{"unknown-user", "test-password-123"},
-		{"artex", "test-password-123"},
+		{"arnoex", "test-password-123"},
 	} {
 		if rec := login(tc.username, tc.password); rec.Code != http.StatusUnauthorized {
 			t.Fatalf("login(%q, %q) status=%d, want 401", tc.username, tc.password, rec.Code)

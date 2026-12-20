@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	einotool "github.com/cloudwego/eino/components/tool"
 )
 

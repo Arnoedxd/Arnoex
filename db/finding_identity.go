@@ -166,25 +166,18 @@ func rawFindingEvidence(raw json.RawMessage) string {
 // inserts canonical findings rows for CYB mirror nodes that only exist in
 // exploration_nodes. It is idempotent and safe to call on every startup.
 func backfillFindingIdentityTx(tx *sql.Tx) error {
-	// v7 -> v8: the source label for native Arnoex findings is ARNOEX, not
-	// ARTEX. Rename previously issued v7 identities in place; sequence numbers
-	// and the internal findings.id handles stay unchanged.
-	if _, err := tx.Exec(`UPDATE findings SET source=$1, public_id = CASE
-		WHEN public_id LIKE 'ARTEX-F-%' THEN $1 || substr(public_id, 6)
-		ELSE public_id END
-		WHERE UPPER(TRIM(source))='ARTEX'`, FindingSourceARNOEX); err != nil {
-		return err
-	}
-	if _, err := tx.Exec(`UPDATE findings SET public_id=$1 || substr(public_id, 6)
-		WHERE public_id LIKE 'ARTEX-F-%'`, FindingSourceARNOEX); err != nil {
-		return err
-	}
-	// Normalize any blank/legacy source value. Existing rows are native unless
-	// they were explicitly marked CYB.
-	if _, err := tx.Exec(`UPDATE findings SET source=$1 WHERE source IS NULL OR TRIM(source)='' OR UPPER(TRIM(source)) NOT IN ('ARNOEX','CYB')`, FindingSourceARNOEX); err != nil {
+	// Normalize blank or legacy native source labels to ARNOEX. CYB rows keep
+	// their source. Legacy public-id prefixes are rewritten in place without
+	// touching sequence numbers or internal findings.id handles.
+	if _, err := tx.Exec(`UPDATE findings SET source=$1 WHERE source IS NULL OR TRIM(source)='' OR UPPER(TRIM(source)) NOT IN ($1,'CYB')`, FindingSourceARNOEX); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(`UPDATE findings SET source=UPPER(TRIM(source)) WHERE source IS NOT NULL AND source <> UPPER(TRIM(source))`); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE findings
+		SET public_id=$1 || substr(public_id, instr(public_id, '-F-'))
+		WHERE source=$1 AND public_id LIKE '%-F-%' AND public_id NOT LIKE $1 || '-F-%'`, FindingSourceARNOEX); err != nil {
 		return err
 	}
 
@@ -235,7 +228,8 @@ func backfillFindingIdentityTx(tx *sql.Tx) error {
 			return err
 		}
 	}
-	_, _ = tx.Exec(`DELETE FROM settings WHERE key=$1`, findingSeqKeyPrefix+"ARTEX")
+	_, _ = tx.Exec(`DELETE FROM settings WHERE key LIKE 'finding_seq:%' AND key NOT IN ($1,$2)`,
+		findingSeqKey(FindingSourceARNOEX), findingSeqKey(FindingSourceCYB))
 	return syncMissingCYBFindingsTx(tx)
 }
 

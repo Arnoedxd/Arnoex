@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jaykwok/artex/db"
+	"github.com/Arnoedxd/Arnoex/db"
 )
 
 func TestFindingPaginationParam(t *testing.T) {

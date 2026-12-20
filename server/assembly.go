@@ -9,11 +9,11 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/jaykwok/artex/agent"
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
-	"github.com/jaykwok/artex/traffic"
+	"github.com/Arnoedxd/Arnoex/agent"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
+	"github.com/Arnoedxd/Arnoex/traffic"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"
 )
@@ -363,6 +363,30 @@ func seedToolsAndResolver(pg *db.DB, domainReg map[string]einotool.BaseTool) fun
 			byKey[t.Key] = t
 		}
 		runInfo := agent.RunInfoFrom(ctx)
+		taskMode := ""
+		if runInfo.TaskID > 0 {
+			if task, terr := pg.GetTask(runInfo.TaskID); terr == nil && task != nil {
+				taskMode = task.Mode
+			}
+		}
+		capModes := map[string]string{}
+		if rows, cerr := pg.ListToolCapabilities(ctx); cerr == nil {
+			for _, c := range rows {
+				capModes[c.ToolKey] = c.RequiredMode
+			}
+		} else {
+			log.Printf("[tools] read capability registry failed, falling back to namespace policy: %v", cerr)
+		}
+		modeAllows := func(key string) bool {
+			if taskMode == "" {
+				return true
+			}
+			required := capModes[key]
+			if required == "disabled" {
+				return false
+			}
+			return required == "" || required == "any" || required == taskMode
+		}
 		resolve := func(t einotool.BaseTool, row *db.Tool) einotool.BaseTool {
 			var schema map[string]any
 			if len(row.Schema) > 0 {
@@ -373,6 +397,16 @@ func seedToolsAndResolver(pg *db.DB, domainReg map[string]einotool.BaseTool) fun
 		out := tools[:0:0]
 		for _, t := range tools {
 			tName := einotools.ToolName(t)
+			// Code-level mode boundary at the final resolution point: a regular
+			// task never receives a tool whose name belongs to the intranet/
+			// post-exploitation namespace, even if it was passed in as an extra
+			// tool or injected through a custom/MCP integration.
+			if taskMode != "" && taskMode != db.TaskModeShell && isIntranetDomainToolName(tName) {
+				continue
+			}
+			if !modeAllows(tName) {
+				continue
+			}
 			row, known := byKey[tName]
 			if !known { // MCP/skill/host tool: no row -> untouched
 				out = append(out, t)
@@ -392,6 +426,12 @@ func seedToolsAndResolver(pg *db.DB, domainReg map[string]einotool.BaseTool) fun
 				if row.Kind == "shell" || !row.Enabled || !contains(row.Agents, agentKey) || inList[row.Key] {
 					continue
 				}
+				if taskMode != "" && taskMode != db.TaskModeShell && isIntranetDomainToolName(row.Key) {
+					continue
+				}
+				if !modeAllows(row.Key) {
+					continue
+				}
 				inst, ok := domainReg[row.Key]
 				if !ok {
 					continue
@@ -402,6 +442,12 @@ func seedToolsAndResolver(pg *db.DB, domainReg map[string]einotool.BaseTool) fun
 		var shellHints []string
 		for _, row := range rows {
 			if row.Kind == "shell" && row.Enabled && contains(row.Agents, agentKey) {
+				if taskMode != "" && taskMode != db.TaskModeShell && isIntranetDomainToolName(row.Key) {
+					continue
+				}
+				if !modeAllows(row.Key) {
+					continue
+				}
 				shellHints = append(shellHints, "- "+row.Key+": "+row.Description)
 			}
 		}

@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
@@ -134,7 +134,7 @@ func CloneRequest(req Request) (Request, error) {
 func BoundaryMessage() *schema.Message {
 	return &schema.Message{
 		Role:  schema.System,
-		Extra: map[string]any{"artex_compaction_boundary": true},
+		Extra: map[string]any{"arnoex_compaction_boundary": true},
 	}
 }
 
@@ -142,7 +142,7 @@ func isBoundaryMessage(m *schema.Message) bool {
 	if m == nil || len(m.Extra) == 0 {
 		return false
 	}
-	v, ok := m.Extra["artex_compaction_boundary"].(bool)
+	v, ok := m.Extra["arnoex_compaction_boundary"].(bool)
 	return ok && v
 }
 

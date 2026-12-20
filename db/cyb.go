@@ -9,7 +9,7 @@ import (
 )
 
 // CYBOverview is a read-only snapshot of records that the CYB bridge mirrored
-// into ARTEX. Querying it never contacts CYB/Kali and never reads credentials.
+// into ARNOEX. Querying it never contacts CYB/Kali and never reads credentials.
 type CYBOverview struct {
 	Counts       CYBCounts       `json:"counts"`
 	RemoteCounts map[string]int  `json:"remote_counts,omitempty"`
@@ -17,7 +17,7 @@ type CYBOverview struct {
 	Recent       []CYBRecentItem `json:"recent"`
 }
 
-// CYBCounts groups mirrored CYB records by the ARTEX table that received them.
+// CYBCounts groups mirrored CYB records by the ARNOEX table that received them.
 type CYBCounts struct {
 	Facts    int `json:"facts"`
 	Hints    int `json:"hints"`
@@ -25,7 +25,7 @@ type CYBCounts struct {
 	Assets   int `json:"assets"`
 }
 
-// CYBRecentItem is one mirrored CYB node. TaskID is the ARTEX task that owns the
+// CYBRecentItem is one mirrored CYB node. TaskID is the ARNOEX task that owns the
 // exploration; older bridge rows may not have a tasks row, so ExplorationID is
 // used as the fallback identifier.
 type CYBRecentItem struct {

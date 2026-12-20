@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jaykwok/artex/db"
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
+	"github.com/Arnoedxd/Arnoex/db"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
 	"github.com/cloudwego/eino/components"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
@@ -49,12 +49,12 @@ type ChatModelRecorder struct {
 	tools           []*schema.ToolInfo
 }
 
-// Wrap wraps inner with ARTEX usage metering and raw wire capture.
+// Wrap wraps inner with ARNOEX usage metering and raw wire capture.
 func Wrap(inner model.ToolCallingChatModel, pg *db.DB, modelName, profName, thinkingType, reasoningEffort string, enabled func() bool) *ChatModelRecorder {
 	return WrapChatModel(inner, pg, modelName, profName, thinkingType, reasoningEffort, enabled)
 }
 
-// WrapChatModel wraps inner with ARTEX usage metering and raw wire capture.
+// WrapChatModel wraps inner with ARNOEX usage metering and raw wire capture.
 func WrapChatModel(inner model.ToolCallingChatModel, pg *db.DB, modelName, profName, thinkingType, reasoningEffort string, enabled func() bool) *ChatModelRecorder {
 	return &ChatModelRecorder{
 		inner:           inner,

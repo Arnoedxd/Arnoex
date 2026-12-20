@@ -19,8 +19,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jaykwok/artex/egress"
-	"github.com/jaykwok/artex/db"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/egress"
 
 	"github.com/miekg/dns"
 	"github.com/projectdiscovery/dnsx/libs/dnsx"
@@ -111,7 +111,7 @@ func buildClient(proxy func() string) *http.Client {
 	}
 	// 出口节流（移植自 BaaRai/ARTEX egress）：指纹探测同样是"平台自己发往目标的
 	// 请求"，与 WebFetch / 自定义 http 工具共用同一套每主机速率与并发闸。默认档位
-	// 是 off（严格直通）；设了 ARTEX_NOISE_PROFILE 才生效，且 Dynamic 让运行期
+	// 是 off（严格直通）；设了 ARNOEX_NOISE_PROFILE 才生效，且 Dynamic 让运行期
 	// 切档位对下一次探测立即生效。
 	return &http.Client{
 		Transport: egress.Dynamic("enrich", tr),
@@ -243,7 +243,7 @@ func (e *Engine) doHTTP(id int64, rawURL string) {
 	if err != nil {
 		return
 	}
-	req.Header.Set("User-Agent", "artex-enrich/1.0")
+	req.Header.Set("User-Agent", "arnoex-enrich/1.0")
 	resp, err := e.client.Do(req)
 	if err != nil {
 		return

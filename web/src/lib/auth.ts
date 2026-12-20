@@ -1,7 +1,7 @@
 import { MOCK } from "@/lib/mock/enabled";
 
 const TOKEN_KEY = "arnoex_token";
-const LEGACY_TOKEN_KEY = "artex_token";
+const LEGACY_TOKEN_KEY = "arnoex_token";
 const COOKIE_MAX_AGE = 7 * 24 * 60 * 60; // 7 天（秒）
 
 export interface CurrentUser {
@@ -53,10 +53,10 @@ export const auth = {
       // base64url → base64
       const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
       const rawUsername: string = payload.sub ?? "Arnoex";
-      // Old tokens signed before the rename carry sub="ARTEX". Keep those
+      // Old tokens signed before the rename carry sub="ARNOEX". Keep those
       // sessions valid (same cookie/localStorage key) while showing the new
       // brand name everywhere in the interface.
-      const username = rawUsername.toUpperCase() === "ARTEX" ? "Arnoex" : rawUsername;
+      const username = rawUsername.toUpperCase() === "ARNOEX" ? "Arnoex" : rawUsername;
       return { id: "1", name: username, username, email: "", avatar: "", role: "operator" };
     } catch {
       return null;

@@ -12,16 +12,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jaykwok/artex/agent"
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/internal/einoruntime/checkpoint"
+	"github.com/Arnoedxd/Arnoex/agent"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/checkpoint"
 	"github.com/cloudwego/eino/schema"
 )
 
 func isolationFixture(t *testing.T) (*Server, *Task) {
 	t.Helper()
 	dir := t.TempDir()
-	t.Setenv("ARTEX_DB_PATH", filepath.Join(dir, "isolated.sqlite"))
+	t.Setenv("ARNOEX_DB_PATH", filepath.Join(dir, "isolated.sqlite"))
 	m, err := NewManager(dir, "")
 	if err != nil {
 		t.Fatal(err)

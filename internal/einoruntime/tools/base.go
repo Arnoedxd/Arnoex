@@ -12,7 +12,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"
 )

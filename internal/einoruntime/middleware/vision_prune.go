@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/media"
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/schema"
-	"github.com/jaykwok/artex/internal/einoruntime/media"
 )
 
 // DefaultMaxRetainedImages bounds how many historical multimodal images stay

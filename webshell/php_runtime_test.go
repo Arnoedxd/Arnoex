@@ -17,9 +17,6 @@ import (
 )
 
 func TestKeyFromPassword(t *testing.T) {
-	if got := KeyFromPassword("rebeyond"); got != DefaultKey {
-		t.Fatalf("md5(rebeyond)[:16] = %q, want DefaultKey %q", got, DefaultKey)
-	}
 	if got := KeyFromPassword("key"); got != "3c6e0b8a9c15224a" {
 		t.Fatalf("md5(key)[:16] = %q", got)
 	}
@@ -34,7 +31,7 @@ func TestAntSwordDefaultPHPWrapperAgainstGeneratedShell(t *testing.T) {
 		t.Skip("php not available on PATH")
 	}
 	dir := t.TempDir()
-	gen, err := Generate(GenerateRequest{Preset: "antsword-php"})
+	gen, err := Generate(GenerateRequest{Preset: "antsword-php", Password: "ant"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,8 +70,8 @@ func TestPHPGeneratedShellsAgainstPHP(t *testing.T) {
 		{"antsword-php", "ant", ""},
 		{"php-base64", "pass", ""},
 		{"php-gzinflate", "pass", ""},
-		{"php-xor", "pass", "e45e329feb5d925b"},
-		{"php-behinder", "pass", "e45e329feb5d925b"},
+		{"php-xor", "pass", "0123456789abcdef"},
+		{"php-behinder", "pass", "0123456789abcdef"},
 	}
 	dir := t.TempDir()
 	type tc struct {

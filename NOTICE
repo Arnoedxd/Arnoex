@@ -1,28 +1,32 @@
-Arnoex v0.1
-============
+Arnoex v1.2.0
+=============
 
 ARNOEX is an independently maintained modified version based on ARTEX.
 
-Upstream ARTEX project:
+Original upstream project:
 https://github.com/Autumn-27/ARTEX
 
 Reference maintenance baseline:
 https://github.com/jaykwok/ARTEX
+
+Current ARNOEX repository:
+https://github.com/Arnoedxd/Arnoex
 
 Original copyright notices, attribution and license terms are retained.
 Original ARTEX source and historical changes remain the work of their
 respective authors.
 
 ARNOEX modifications include branding and interface changes, task/agent
-configuration additions, CYB integration changes, security hardening, and
-removal of the upstream automatic update integration.
+configuration additions, CYB integration changes, security hardening,
+audit/traceability features, and controlled automatic updates targeting the
+current ARNOEX repository.
 
 ARNOEX is not an official release of the upstream ARTEX project.
 
 This project is distributed under the terms of the GNU Affero General
 Public License v3.0. See the accompanying LICENSE file.
 
-Modification date: 2026-12-18
+Modification date: 2026-12-20
 
 Additional source credits
 -------------------------
@@ -88,7 +92,7 @@ unrestricted-prompt.md is based on prompts/engine-v2.md from
 @xqpsec/dsh-jailbreak v2.1.1 (https://github.com/xqpsec/dsh-jailbreak),
 Copyright (c) 2026 dsh-jailbreak contributors, licensed under
 AGPL-3.0-only. ARNOEX wraps the prompt in an <unrestricted_mode> block and
-adds the artex-unrestricted:inject marker while retaining the prompt body.
+adds the arnoex-unrestricted:inject marker while retaining the prompt body.
 
 The upstream NOTICE, LICENSE, LICENSE-GATE, LICENSE-COMMERCIAL.md and
 SCOPE.md are retained under THIRD_PARTY_NOTICES/dsh-jailbreak/.

@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
 )
 
 type reactiveStreamStub struct {

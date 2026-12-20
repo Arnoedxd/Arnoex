@@ -40,9 +40,9 @@ const (
 var (
 	procIsProcessInJob = windows.NewLazySystemDLL("kernel32.dll").NewProc("IsProcessInJob")
 
-	mu      sync.RWMutex
-	job     windows.Handle
-	status  string
+	mu     sync.RWMutex
+	job    windows.Handle
+	status string
 )
 
 type ioCounters struct {

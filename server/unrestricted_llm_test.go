@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Arnoedxd/Arnoex/purge"
 	"github.com/cloudwego/eino/schema"
-	"github.com/jaykwok/artex/purge"
 )
 
 func collectStream(sr *schema.StreamReader[*schema.Message]) ([]*schema.Message, error) {

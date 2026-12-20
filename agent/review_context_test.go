@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/guard"
-	"github.com/jaykwok/artex/intercept"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/guard"
+	"github.com/Arnoedxd/Arnoex/intercept"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	"github.com/cloudwego/eino/schema"
 )
 

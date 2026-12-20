@@ -25,9 +25,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jaykwok/artex/config"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
-	"github.com/jaykwok/artex/internal/tooloutput"
+	"github.com/Arnoedxd/Arnoex/config"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
+	"github.com/Arnoedxd/Arnoex/internal/tooloutput"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"
 )

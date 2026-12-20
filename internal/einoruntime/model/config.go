@@ -1,4 +1,4 @@
-// Package model implements ARTEX's pure-Go net/http model.ToolCallingChatModel
+// Package model implements ARNOEX's pure-Go net/http model.ToolCallingChatModel
 // for CloudWeGo Eino, supporting Anthropic Messages, OpenAI Chat Completions,
 // and OpenAI Responses API without heavy third-party LLM SDK dependencies.
 package model

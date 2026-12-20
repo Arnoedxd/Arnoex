@@ -152,7 +152,7 @@ func createTaskDeleteRaceFixture(t *testing.T, d *DB) (first, second *Task, host
 
 func openTaskDeleteTestDB(t *testing.T, dsn string) (*DB, int) {
 	t.Helper()
-	raw, err := sql.Open("artex-sqlite", dsn+"?_txlock=immediate&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)")
+	raw, err := sql.Open("arnoex-sqlite", dsn+"?_txlock=immediate&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)")
 	if err != nil {
 		t.Fatal(err)
 	}

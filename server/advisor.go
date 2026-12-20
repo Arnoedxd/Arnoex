@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jaykwok/artex/agent"
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/internal/einoruntime/model"
-	"github.com/jaykwok/artex/llmrec"
+	"github.com/Arnoedxd/Arnoex/agent"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
+	"github.com/Arnoedxd/Arnoex/llmrec"
 	einoModel "github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
 )
@@ -35,23 +35,23 @@ type AdvisorConfig struct {
 	GeneralProfileID   int64             `json:"general_profile_id,omitempty"`
 	DefensiveProfileID int64             `json:"defensive_profile_id,omitempty"`
 	Template           string            `json:"template"`
-	CustomPrompt   string            `json:"custom_prompt"`
-	Temperature    float64           `json:"temperature"`
-	MaxTokens      int               `json:"max_tokens"`
-	TimeoutSeconds int               `json:"timeout_seconds"`
-	Templates      []AdvisorTemplate `json:"templates,omitempty"`
+	CustomPrompt       string            `json:"custom_prompt"`
+	Temperature        float64           `json:"temperature"`
+	MaxTokens          int               `json:"max_tokens"`
+	TimeoutSeconds     int               `json:"timeout_seconds"`
+	Templates          []AdvisorTemplate `json:"templates,omitempty"`
 }
 
 const (
-	advisorSettingEnabled   = "advisor_enabled"
+	advisorSettingEnabled          = "advisor_enabled"
 	advisorSettingProfile          = "advisor_profile_id"
 	advisorSettingGeneralProfile   = "advisor_general_profile_id"
 	advisorSettingDefensiveProfile = "advisor_defensive_profile_id"
 	advisorSettingTemplate         = "advisor_template"
-	advisorSettingCustom    = "advisor_custom_prompt"
-	advisorSettingTemp      = "advisor_temperature"
-	advisorSettingMaxTokens = "advisor_max_tokens"
-	advisorSettingTimeout   = "advisor_timeout_seconds"
+	advisorSettingCustom           = "advisor_custom_prompt"
+	advisorSettingTemp             = "advisor_temperature"
+	advisorSettingMaxTokens        = "advisor_max_tokens"
+	advisorSettingTimeout          = "advisor_timeout_seconds"
 )
 
 var advisorTemplateList = []AdvisorTemplate{
@@ -251,10 +251,10 @@ func (s *Server) saveAdvisorConfig(cfg AdvisorConfig) (AdvisorConfig, error) {
 		advisorSettingGeneralProfile:   strconv.FormatInt(cfg.GeneralProfileID, 10),
 		advisorSettingDefensiveProfile: strconv.FormatInt(cfg.DefensiveProfileID, 10),
 		advisorSettingTemplate:         cfg.Template,
-		advisorSettingCustom:    cfg.CustomPrompt,
-		advisorSettingTemp:      strconv.FormatFloat(cfg.Temperature, 'f', -1, 64),
-		advisorSettingMaxTokens: strconv.Itoa(cfg.MaxTokens),
-		advisorSettingTimeout:   strconv.Itoa(cfg.TimeoutSeconds),
+		advisorSettingCustom:           cfg.CustomPrompt,
+		advisorSettingTemp:             strconv.FormatFloat(cfg.Temperature, 'f', -1, 64),
+		advisorSettingMaxTokens:        strconv.Itoa(cfg.MaxTokens),
+		advisorSettingTimeout:          strconv.Itoa(cfg.TimeoutSeconds),
 	}
 	for k, v := range values {
 		if err := pg.SetSetting(k, v); err != nil {
@@ -508,10 +508,10 @@ func (s *Server) testAdvisor(w http.ResponseWriter, r *http.Request) {
 	started := time.Now()
 	reply, err := s.advisorComplete(r.Context(), cfg, advisorEffectivePrompt(cfg), "请用一句话回复：顾问模型已就绪。")
 	result := map[string]any{
-		"ok":           err == nil,
-		"elapsed_ms":   time.Since(started).Milliseconds(),
-		"template":     cfg.Template,
-		"profile_id":   advisorEffectiveProfileID(cfg),
+		"ok":         err == nil,
+		"elapsed_ms": time.Since(started).Milliseconds(),
+		"template":   cfg.Template,
+		"profile_id": advisorEffectiveProfileID(cfg),
 	}
 	if err != nil {
 		result["error"] = err.Error()

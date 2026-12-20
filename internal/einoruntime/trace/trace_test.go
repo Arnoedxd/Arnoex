@@ -8,13 +8,13 @@ import (
 	"testing"
 	"time"
 
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/runner"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/trace"
 	"github.com/cloudwego/eino/adk"
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
 	"github.com/cloudwego/eino/components/model"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"
-	"github.com/jaykwok/artex/internal/einoruntime/runner"
-	"github.com/jaykwok/artex/internal/einoruntime/trace"
 )
 
 type scriptedModel struct {

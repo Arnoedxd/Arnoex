@@ -9,9 +9,9 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/media"
 	"github.com/cloudwego/eino/schema"
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/internal/einoruntime/media"
 )
 
 // maxChatUpload caps a single chat-attachment upload request (memory + spill).

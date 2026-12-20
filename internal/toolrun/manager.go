@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jaykwok/artex/config"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/google/uuid"
+	"github.com/Arnoedxd/Arnoex/config"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 )
 
 // CommandResult captures the bounded text output and failure flag of a local recipe command.

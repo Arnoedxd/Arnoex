@@ -174,7 +174,7 @@ func TestCORSAuthorizationAndPatchPreflight(t *testing.T) {
 }
 
 func TestExtractTokenRejectsQueryParamAndWrongOldPasswordReturns400(t *testing.T) {
-	t.Setenv("ARTEX_DB_PATH", filepath.Join(t.TempDir(), "auth-policy.db"))
+	t.Setenv("ARNOEX_DB_PATH", filepath.Join(t.TempDir(), "auth-policy.db"))
 	m, err := NewManager(t.TempDir(), "")
 	if err != nil {
 		t.Fatal(err)
@@ -205,7 +205,7 @@ func TestExtractTokenRejectsQueryParamAndWrongOldPasswordReturns400(t *testing.T
 
 	// 2) Cookie auth still succeeds for same-origin EventSource.
 	cReq := httptest.NewRequest(http.MethodGet, "/api/logs/stream", nil)
-	cReq.AddCookie(&http.Cookie{Name: "artex_token", Value: initBody.Token})
+	cReq.AddCookie(&http.Cookie{Name: "arnoex_token", Value: initBody.Token})
 	cRec := httptest.NewRecorder()
 	protected.ServeHTTP(cRec, cReq)
 	if cRec.Code != http.StatusNoContent {

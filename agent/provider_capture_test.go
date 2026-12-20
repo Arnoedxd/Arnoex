@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jaykwok/artex/llmrec"
+	"github.com/Arnoedxd/Arnoex/llmrec"
 )
 
 // The transport captures the request and response before model decoding.

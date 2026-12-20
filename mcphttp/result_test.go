@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	"github.com/cloudwego/eino/schema"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
 )
 
 func TestParseMCPToolResultImageDirectAndFallback(t *testing.T) {

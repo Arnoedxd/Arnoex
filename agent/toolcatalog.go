@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"
 )

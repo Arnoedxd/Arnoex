@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/jaykwok/artex/agent"
-	"github.com/jaykwok/artex/db"
+	"github.com/Arnoedxd/Arnoex/agent"
+	"github.com/Arnoedxd/Arnoex/db"
 )
 
 // TestAssembleVisibleSkill verifies a filesystem skill made visible to an agent is

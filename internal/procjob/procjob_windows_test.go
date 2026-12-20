@@ -34,7 +34,7 @@ func processAlive(pid int) bool {
 // TestChildrenDieWithParent is the whole point of this package: a process that
 // attached the job spawns a long-lived grandchild, then dies WITHOUT waiting for
 // it (os.Exit — the same thing taskkill /F or a crash does). The kernel must take
-// the grandchild down with it. If this test ever fails, ARTEX can once again leave
+// the grandchild down with it. If this test ever fails, ARNOEX can once again leave
 // 3 GB powershell orphans behind.
 func TestChildrenDieWithParent(t *testing.T) {
 	if os.Getenv("PROCJOB_CHILD") == "1" {
@@ -113,7 +113,7 @@ func childMode() {
 		os.Exit(0)
 	}
 	fmt.Printf("GRANDCHILD=%d\n", c.Process.Pid)
-	os.Exit(0) // 不等它 —— 模拟 ARTEX 被强杀/崩溃
+	os.Exit(0) // 不等它 —— 模拟 ARNOEX 被强杀/崩溃
 }
 
 func TestAttachIdempotent(t *testing.T) {

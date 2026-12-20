@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
 	einotool "github.com/cloudwego/eino/components/tool"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 )
 
 func TestAsyncExecutionOwnershipAndCancellation(t *testing.T) {
@@ -56,14 +56,14 @@ func TestRecipeProcessUsesLiteralArgv(t *testing.T) {
 		t.Fatal(err)
 	}
 	arg := `literal $(echo injected); & space`
-	r, err := RunCommand(t.Context(), exe, []string{"-test.run=TestRecipeProcessHelper", "--", arg}, einotools.RunContext{WorkingDir: t.TempDir(), Env: []string{"ARTEX_RECIPE_HELPER=1"}}, 0)
+	r, err := RunCommand(t.Context(), exe, []string{"-test.run=TestRecipeProcessHelper", "--", arg}, einotools.RunContext{WorkingDir: t.TempDir(), Env: []string{"ARNOEX_RECIPE_HELPER=1"}}, 0)
 	if err != nil || r.IsError || !strings.Contains(r.Text, arg) {
 		t.Fatalf("%v %s", err, r.Text)
 	}
 }
 
 func TestRecipeProcessHelper(t *testing.T) {
-	if os.Getenv("ARTEX_RECIPE_HELPER") != "1" {
+	if os.Getenv("ARNOEX_RECIPE_HELPER") != "1" {
 		return
 	}
 	mode := os.Args[len(os.Args)-1]
@@ -102,7 +102,7 @@ func TestRecipeCancellationStopsDescendants(t *testing.T) {
 	defer cancel()
 	done := make(chan CommandResult, 1)
 	go func() {
-		r, _ := RunCommand(ctx, exe, []string{"-test.run=TestRecipeProcessHelper", "--", "spawn-child"}, einotools.RunContext{WorkingDir: dir, Env: []string{"ARTEX_RECIPE_HELPER=1"}}, 0)
+		r, _ := RunCommand(ctx, exe, []string{"-test.run=TestRecipeProcessHelper", "--", "spawn-child"}, einotools.RunContext{WorkingDir: dir, Env: []string{"ARNOEX_RECIPE_HELPER=1"}}, 0)
 		done <- r
 	}()
 	path := filepath.Join(dir, "heartbeat")
@@ -148,7 +148,7 @@ func TestRecipeIdleWatchdog(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 4*time.Second)
 	defer cancel()
-	r, e := RunCommand(ctx, exe, []string{"-test.run=TestRecipeProcessHelper", "--", "quiet"}, einotools.RunContext{WorkingDir: t.TempDir(), Env: []string{"ARTEX_RECIPE_HELPER=1"}}, 50*time.Millisecond)
+	r, e := RunCommand(ctx, exe, []string{"-test.run=TestRecipeProcessHelper", "--", "quiet"}, einotools.RunContext{WorkingDir: t.TempDir(), Env: []string{"ARNOEX_RECIPE_HELPER=1"}}, 50*time.Millisecond)
 	if e != nil || !r.IsError || ctx.Err() != nil {
 		t.Fatalf("idle watchdog failed: %v %s", e, r.Text)
 	}

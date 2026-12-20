@@ -18,8 +18,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/traffic"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/traffic"
 )
 
 type Store struct {
@@ -212,6 +212,26 @@ func (s *Store) Record(ctx context.Context, in db.RecordFindingInput, refs []db.
 		out, err = db.RecordFindingTx(ctx, tx, in, prepared)
 		return err
 	})
+	if err == nil && out != nil && s.DB != nil {
+		trafficCount := 0
+		if out.Traffic != nil {
+			trafficCount = len(out.Traffic.Bindings)
+		}
+		payload := map[string]any{
+			"finding_id":    out.FindingID,
+			"node_id":       out.NodeID,
+			"vulnclass":     in.VulnClass,
+			"severity":      in.Severity,
+			"evidence_len":  len(in.Evidence),
+			"traffic_count": trafficCount,
+		}
+		if _, aerr := s.DB.AppendAuditEvent(ctx, db.AuditEventInput{
+			TaskID: in.TaskID, EventType: "finding.recorded", Actor: in.Worker,
+			IntentID: in.IntentID, Status: "confirmed", Payload: payload,
+		}); aerr != nil {
+			log.Printf("[audit] finding.recorded finding=%d: %v", out.FindingID, aerr)
+		}
+	}
 	return
 }
 
@@ -227,6 +247,24 @@ func (s *Store) Bind(ctx context.Context, findingID int64, refs []db.TrafficRef)
 		out, err = db.FindingTrafficTx(tx, findingID)
 		return err
 	})
+	if err == nil && out != nil && s.DB != nil {
+		var taskID int64
+		if qerr := s.DB.QueryRowContext(ctx, `SELECT COALESCE(task_id,0) FROM findings WHERE id=$1`, findingID).Scan(&taskID); qerr == nil {
+			ids := make([]int64, 0, len(out.Bindings))
+			for _, b := range out.Bindings {
+				ids = append(ids, b.ID)
+			}
+			if _, aerr := s.DB.AppendAuditEvent(ctx, db.AuditEventInput{
+				TaskID: taskID, EventType: "finding.evidence_bound", Actor: "system", Status: "ok",
+				Payload: map[string]any{
+					"finding_id": findingID, "traffic_version": out.Version,
+					"binding_ids": ids, "binding_count": len(out.Bindings),
+				},
+			}); aerr != nil {
+				log.Printf("[audit] finding.evidence_bound finding=%d: %v", findingID, aerr)
+			}
+		}
+	}
 	return
 }
 

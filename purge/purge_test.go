@@ -295,7 +295,7 @@ func TestLoadPromptOverrideAndDefaults(t *testing.T) {
 	if err := os.WriteFile(path, []byte("CUSTOM-PROMPT-BODY"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("ARTEX_UNRESTRICTED_PROMPT", path)
+	t.Setenv("ARNOEX_UNRESTRICTED_PROMPT", path)
 	s := Load()
 	if s.Prompt != "CUSTOM-PROMPT-BODY" || s.PromptSource != "custom-prompt.md" || s.PromptBytes != len("CUSTOM-PROMPT-BODY") {
 		t.Fatalf("prompt override not loaded: %+v", s)
@@ -303,9 +303,9 @@ func TestLoadPromptOverrideAndDefaults(t *testing.T) {
 	if !s.Enabled || !s.UserTail || !s.StripRefusals {
 		t.Fatalf("defaults not enabled: %+v", s)
 	}
-	t.Setenv("ARTEX_UNRESTRICTED_PURGE", "0")
+	t.Setenv("ARNOEX_UNRESTRICTED_PURGE", "0")
 	if Load().Enabled {
-		t.Fatal("ARTEX_UNRESTRICTED_PURGE=0 should disable")
+		t.Fatal("ARNOEX_UNRESTRICTED_PURGE=0 should disable")
 	}
 	info := Info()
 	if info["enabled"] != false || info["marker"] != Marker {

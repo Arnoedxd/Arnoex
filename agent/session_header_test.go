@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
 )
 
 // fakeRT records the request it saw and returns a minimal 200 response.

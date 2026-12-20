@@ -4,9 +4,9 @@ import (
 	"context"
 	"sync"
 
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/schema"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
 )
 
 // InternalEventHandler receives normalized events forwarded from an inner

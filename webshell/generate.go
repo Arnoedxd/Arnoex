@@ -83,47 +83,47 @@ var presetList = []Preset{
 	{
 		Key: "php-eval", Name: "PHP eval 一句话（菜刀/蚁剑 eval 型通用）", Language: LangPHP, Tool: "chopper",
 		Variant: "eval", Protocol: ProtoRaw, Param: "pass", Ext: "php",
-		Description: "表单参数直接 eval 的 PHP 一句话。菜刀/蚁剑（AntSword）把 PHP 代码放进同名参数即可；ARTEX 用 raw 直连。",
+		Description: "表单参数直接 eval 的 PHP 一句话。菜刀/蚁剑（AntSword）把 PHP 代码放进同名参数即可；ARNOEX 用 raw 直连。",
 	},
 	{
 		Key: "antsword-php", Name: "PHP eval 一句话（AntSword 参数 ant）", Language: LangPHP, Tool: "antsword",
 		Variant: "eval", Protocol: ProtoRaw, Param: "ant", Ext: "php",
-		Description: "参数名 ant 的 PHP eval 一句话；AntSword PHP 默认（含 base64 等自解码包装）可直接连接，ARTEX 用 raw 直连。",
+		Description: "参数名 ant 的 PHP eval 一句话；AntSword PHP 默认（含 base64 等自解码包装）可直接连接，ARNOEX 用 raw 直连。",
 	},
 	{
-		Key: "php-base64", Name: "PHP base64 eval 一句话（ARTEX base64 协议）", Language: LangPHP, Tool: "custom",
+		Key: "php-base64", Name: "PHP base64 eval 一句话（ARNOEX base64 协议）", Language: LangPHP, Tool: "custom",
 		Variant: "base64", Protocol: ProtoBase64, Param: "pass", Ext: "php",
-		Description: "表单参数 base64 解码后 eval；ARTEX 用 base64 协议。外部客户端需配置同参数名的 base64 eval 模式（不是 AntSword 默认包装）。",
+		Description: "表单参数 base64 解码后 eval；ARNOEX 用 base64 协议。外部客户端需配置同参数名的 base64 eval 模式（不是 AntSword 默认包装）。",
 	},
 	{
-		Key: "php-gzinflate", Name: "PHP gzinflate+base64 eval 一句话（ARTEX gzinflate 协议）", Language: LangPHP, Tool: "custom",
+		Key: "php-gzinflate", Name: "PHP gzinflate+base64 eval 一句话（ARNOEX gzinflate 协议）", Language: LangPHP, Tool: "custom",
 		Variant: "gzinflate", Protocol: ProtoGzinflate, Param: "pass", Ext: "php",
-		Description: "表单参数 base64 解码后 gzinflate（raw deflate）解压再 eval；ARTEX 用 gzinflate 协议。",
+		Description: "表单参数 base64 解码后 gzinflate（raw deflate）解压再 eval；ARNOEX 用 gzinflate 协议。",
 	},
 	{
 		Key: "php-xor", Name: "PHP 自定义 XOR+base64 eval（非原版哥斯拉）", Language: LangPHP, Tool: "custom",
 		Variant: "xor", Protocol: ProtoXOR, Param: "pass", Ext: "php", NeedsKey: true,
-		Description: "ARTEX 自带的简化 XOR+base64 eval 壳：参数 base64 解码后按 16 字节密钥偏移 (i+1)&15 异或再 eval；仅配套 ARTEX xor 协议，不与原版 Godzilla 的会话 payload/run 协议互通。",
+		Description: "ARNOEX 自带的简化 XOR+base64 eval 壳：参数 base64 解码后按 16 字节密钥偏移 (i+1)&15 异或再 eval；仅配套 ARNOEX xor 协议，不与原版 Godzilla 的会话 payload/run 协议互通。",
 	},
 	{
 		Key: "php-behinder", Name: "PHP 冰蝎 Behinder v3 风格（AES-128-CBC）", Language: LangPHP, Tool: "behinder",
 		Variant: "aes", Protocol: ProtoBehinder, Param: "", Ext: "php", NeedsKey: true,
-		Description: "与 Behinder v3 PHP 标准壳一致的 AES-128-CBC（零 IV、PKCS#7、base64 请求体、assert| 前缀）。密钥=md5(连接密码) 前16位（默认密码 rebeyond → e45e329feb5d925b）；ARTEX behinder 协议与官方 Behinder v3 PHP 壳实测互通。",
+		Description: "与 Behinder v3 PHP 标准壳一致的 AES-128-CBC（零 IV、PKCS#7、base64 请求体、assert| 前缀）。密钥=md5(连接密码) 前16位；生成时必须显式提供密钥，不内置默认密钥。ARNOEX behinder 协议与官方 Behinder v3 PHP 壳实测互通。",
 	},
 	{
-		Key: "jsp-cmd", Name: "JSP 直连命令壳（ARTEX cmd 协议）", Language: LangJSP, Tool: "custom",
+		Key: "jsp-cmd", Name: "JSP 直连命令壳（ARNOEX cmd 协议）", Language: LangJSP, Tool: "custom",
 		Variant: "cmd", Protocol: ProtoCmd, Param: "pass", Ext: "jsp",
-		Description: "表单参数传系统命令，Runtime.exec 执行并回显 stdout（<pre> 包裹）；ARTEX 用 cmd 直连。不是 AntSword/菜刀默认 JSP（其向 JSP 壳提交 Java 类字节，需专用 AntSword JSP 壳）。",
+		Description: "表单参数传系统命令，Runtime.exec 执行并回显 stdout（<pre> 包裹）；ARNOEX 用 cmd 直连。不是 AntSword/菜刀默认 JSP（其向 JSP 壳提交 Java 类字节，需专用 AntSword JSP 壳）。",
 	},
 	{
-		Key: "asp-cmd", Name: "ASP 直连命令壳（ARTEX cmd 协议）", Language: LangASP, Tool: "custom",
+		Key: "asp-cmd", Name: "ASP 直连命令壳（ARNOEX cmd 协议）", Language: LangASP, Tool: "custom",
 		Variant: "cmd", Protocol: ProtoCmd, Param: "pass", Ext: "asp",
-		Description: "WScript.Shell 执行表单参数中的命令并回显 stdout；ARTEX 用 cmd 直连。不是 eval(request(...)) 型 ASP 一句话，不能直接套 AntSword/菜刀默认 ASP 编码。",
+		Description: "WScript.Shell 执行表单参数中的命令并回显 stdout；ARNOEX 用 cmd 直连。不是 eval(request(...)) 型 ASP 一句话，不能直接套 AntSword/菜刀默认 ASP 编码。",
 	},
 	{
-		Key: "aspx-cmd", Name: "ASPX JScript eval 一句话（ARTEX raw 协议）", Language: LangASPX, Tool: "custom",
+		Key: "aspx-cmd", Name: "ASPX JScript eval 一句话（ARNOEX raw 协议）", Language: LangASPX, Tool: "custom",
 		Variant: "eval", Protocol: ProtoRaw, Param: "pass", Ext: "aspx",
-		Description: "JScript eval 一句话；ARTEX raw 发送 WScript.Shell JScript 代码。仅与支持 JScript eval 的外部客户端兼容；不与 AntSword ASPX 默认（.NET Assembly 类加载）协议互通。",
+		Description: "JScript eval 一句话；ARNOEX raw 发送 WScript.Shell JScript 代码。仅与支持 JScript eval 的外部客户端兼容；不与 AntSword ASPX 默认（.NET Assembly 类加载）协议互通。",
 	},
 }
 
@@ -151,11 +151,12 @@ func FindPreset(key string) (Preset, bool) {
 	return Preset{}, false
 }
 
-// Key16 normalises a key to exactly 16 bytes. Empty keys fall back to
-// DefaultKey. Keys shorter than 16 bytes repeat; longer keys are truncated.
+// Key16 normalises a non-empty key to exactly 16 bytes. Empty keys remain empty;
+// callers must supply a key explicitly. Keys shorter than 16 bytes repeat;
+// longer keys are truncated.
 func Key16(key string) string {
 	if key == "" {
-		key = DefaultKey
+		return ""
 	}
 	if len(key) >= 16 {
 		return key[:16]
@@ -168,9 +169,8 @@ func Key16(key string) string {
 }
 
 // KeyFromPassword derives the 16-hex-character key used by Behinder / Godzilla
-// style shells: the first 16 hex chars of md5(password). Examples:
-// md5("rebeyond")[:16] = "e45e329feb5d925b" (Behinder default),
-// md5("key")[:16] = "3c6e0b8a9c15224a" (Godzilla sample).
+// style shells: the first 16 hex chars of md5(password). The caller supplies
+// the password explicitly; no default connection password or key is embedded.
 func KeyFromPassword(password string) string {
 	sum := md5.Sum([]byte(password))
 	return hex.EncodeToString(sum[:])[:16]
@@ -212,11 +212,7 @@ func Generate(req GenerateRequest) (*Generated, error) {
 
 	password := strings.TrimSpace(req.Password)
 	if password == "" {
-		if hasPreset && preset.Param != "" {
-			password = preset.Param
-		} else {
-			password = "pass"
-		}
+		return nil, errors.New("webshell: password/parameter is required; no default credential is embedded")
 	}
 	if !passwordRE.MatchString(password) {
 		return nil, errors.New("webshell: password/parameter must be 1-64 chars of A-Z a-z 0-9 _ . @ -")
@@ -271,6 +267,11 @@ func Generate(req GenerateRequest) (*Generated, error) {
 	if protocol == ProtoBehinder {
 		param = ""
 	}
+	needsKey := (hasPreset && preset.NeedsKey) || protocol == ProtoBehinder || protocol == ProtoXOR ||
+		strings.Contains(template, "{{key}}") || strings.Contains(template, "{{key16}}")
+	if needsKey && key == "" {
+		return nil, errors.New("webshell: key is required for xor/behinder presets; provide an explicit key (e.g. first 16 hex chars of md5(connection password))")
+	}
 
 	content := strings.NewReplacer(
 		"{{password}}", password,
@@ -304,7 +305,7 @@ func Generate(req GenerateRequest) (*Generated, error) {
 	if protocol == ProtoRaw || protocol == ProtoBase64 || protocol == ProtoGzinflate || protocol == ProtoXOR {
 		notes += "；连接端请使用相同协议与参数名。"
 	} else if protocol == ProtoBehinder {
-		notes += "；连接端请使用 behinder 协议与相同密钥；Behinder 密钥=md5(连接密码) 前16位（默认 rebeyond → e45e329feb5d925b）。"
+		notes += "；连接端请使用 behinder 协议与相同密钥；Behinder 密钥=md5(连接密码) 前16位，必须显式设置且无内置默认值。"
 	} else if protocol == ProtoCmd {
 		notes += "；连接端直接提交命令。"
 	}

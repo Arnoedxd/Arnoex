@@ -30,7 +30,7 @@ func TestRecipeArgvContracts(t *testing.T) {
 }
 func TestRecipeRejectsUnknownYAMLAndMissingBinary(t *testing.T) {
 	dir := t.TempDir()
-	base := "version: 1\nname: fixture\nenabled: true\ncommand: artex_nonexistent_fixture_command\nshort_description: fixture\n"
+	base := "version: 1\nname: fixture\nenabled: true\ncommand: arnoex_nonexistent_fixture_command\nshort_description: fixture\n"
 	if err := os.WriteFile(filepath.Join(dir, "fixture.yaml"), []byte(base+"template: unsafe\n"), 0600); err != nil {
 		t.Fatal(err)
 	}

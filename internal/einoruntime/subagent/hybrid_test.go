@@ -11,18 +11,18 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/checkpoint"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/runner"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/subagent"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/trace"
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/components/model"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/compose"
 	"github.com/cloudwego/eino/schema"
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/internal/einoruntime/checkpoint"
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
-	"github.com/jaykwok/artex/internal/einoruntime/runner"
-	"github.com/jaykwok/artex/internal/einoruntime/subagent"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
-	"github.com/jaykwok/artex/internal/einoruntime/trace"
 )
 
 type scriptedHybridModel struct {
@@ -364,7 +364,7 @@ func (g *approvalTestGuard) CreatePendingApproval(_ context.Context, _ string, _
 func (g *approvalTestGuard) PostToolUse(context.Context, string, json.RawMessage, string, bool) {}
 
 func TestHybridAgentToolCompositeInterruptAndResumeEndToEnd(t *testing.T) {
-	pg, err := db.Open(filepath.Join(t.TempDir(), "artex.db"))
+	pg, err := db.Open(filepath.Join(t.TempDir(), "arnoex.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

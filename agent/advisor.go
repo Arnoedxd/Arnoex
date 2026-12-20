@@ -23,11 +23,11 @@ type AdvisorRequest struct {
 // model. It must not fall back to the task/global LLM chain.
 type AdvisorFunc func(ctx context.Context, req AdvisorRequest) (string, error)
 
-func (t *ToolSet) SetAdvisor(fn AdvisorFunc)       { t.advisor = fn }
-func (t *ToolSet) SetAdvisorIntentID(id int64)     { t.advisorIntentID = id }
-func (w *Worker) SetAdvisor(fn AdvisorFunc)        { w.advisor = fn }
-func (p *Planner) SetAdvisor(fn AdvisorFunc)       { p.advisor = fn }
-func (m *MainAgent) SetAdvisor(fn AdvisorFunc)     { m.advisor = fn }
+func (t *ToolSet) SetAdvisor(fn AdvisorFunc)   { t.advisor = fn }
+func (t *ToolSet) SetAdvisorIntentID(id int64) { t.advisorIntentID = id }
+func (w *Worker) SetAdvisor(fn AdvisorFunc)    { w.advisor = fn }
+func (p *Planner) SetAdvisor(fn AdvisorFunc)   { p.advisor = fn }
+func (m *MainAgent) SetAdvisor(fn AdvisorFunc) { m.advisor = fn }
 
 const advisorMaxCallsPerRun = 3
 

@@ -8,12 +8,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/guard"
-	"github.com/jaykwok/artex/intercept"
-	"github.com/jaykwok/artex/internal/einoruntime/checkpoint"
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
-	"github.com/jaykwok/artex/internal/einoruntime/runner"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/guard"
+	"github.com/Arnoedxd/Arnoex/intercept"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/checkpoint"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/runner"
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/components/model"
 )
@@ -22,15 +22,15 @@ import (
 // page. Any agent (built-in OR custom, by key) can be chatted with, multi-turn
 // history persisted in SQLite eino_sessions.
 type ChatAgent struct {
-	prov           model.ToolCallingChatModel
-	workDir        string
-	sessions       *checkpoint.SessionStore
-	cpStore        adk.CheckPointStore
-	window         int
-	proxyAddr      string
-	proxyCACert    string
-	webSearch      WebSearchOpts
-	guard          *guard.Guard
+	prov             model.ToolCallingChatModel
+	workDir          string
+	sessions         *checkpoint.SessionStore
+	cpStore          adk.CheckPointStore
+	window           int
+	proxyAddr        string
+	proxyCACert      string
+	webSearch        WebSearchOpts
+	guard            *guard.Guard
 	hooks            *RuntimeHooks
 	nonStreamingFn   func() bool
 	maxTokensFn      func() int

@@ -52,8 +52,8 @@ func cleanJSON(b []byte) []byte {
 type Node struct {
 	FindingID     int64           `json:"finding_id,omitempty"` // populated by finding-aware reads; never inferred from ID
 	FindingNodeID int64           `json:"finding_node_id,omitempty"`
-	Source        string          `json:"source,omitempty"`   // ARTEX | CYB (finding nodes only)
-	PublicID      string          `json:"public_id,omitempty"` // e.g. ARTEX-F-000001 / CYB-F-000045
+	Source        string          `json:"source,omitempty"`    // ARNOEX | CYB (finding nodes only)
+	PublicID      string          `json:"public_id,omitempty"` // e.g. ARNOEX-F-000001 / CYB-F-000045
 	TrafficCount  int             `json:"traffic_count,omitempty"`
 	ID            int64           `json:"id"`
 	Kind          string          `json:"kind"`

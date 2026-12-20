@@ -12,7 +12,7 @@ import (
 	"github.com/cloudwego/eino/schema"
 )
 
-// TerminalReason classifies why an agent run ended (preserving ARTEX's semantics).
+// TerminalReason classifies why an agent run ended (preserving ARNOEX's semantics).
 type TerminalReason string
 
 const (

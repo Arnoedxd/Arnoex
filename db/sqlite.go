@@ -166,7 +166,7 @@ func init() {
 	if err != nil {
 		panic(err)
 	}
-	sql.Register("artex-sqlite", &businessDriver{base.Driver()})
+	sql.Register("arnoex-sqlite", &businessDriver{base.Driver()})
 	base.Close()
 	scalar("now", 0, false, func(a []driver.Value) (driver.Value, error) { return time.Now().UTC().Format(sqliteTimeFormat), nil })
 	scalar("time_add", 2, true, func(a []driver.Value) (driver.Value, error) {

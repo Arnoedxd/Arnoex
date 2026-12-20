@@ -8,10 +8,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/purge"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/purge"
 )
 
 // Built-in 破甲 for "无限制" (mode=shell) tasks only.

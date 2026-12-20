@@ -85,7 +85,7 @@ func TestShellQuote(t *testing.T) {
 // stdin JSON and the mirrored env var, then print — verifying the whole script
 // param-passing path. Skips if no python3.
 func TestExecPython(t *testing.T) {
-	interp := os.Getenv("ARTEX_TEST_PYTHON")
+	interp := os.Getenv("ARNOEX_TEST_PYTHON")
 	if interp == "" {
 		// Windows 的 WindowsApps\python3.exe 是个 Store 存根：LookPath 能找到它，
 		// 但真跑会以 exit 9009 失败。所以这里优先找真实的 python，并把“能真的执行
@@ -199,6 +199,7 @@ func TestHTTPToolTruncatesLargeBody(t *testing.T) {
 		t.Fatalf("oversized http body was not truncated: len=%d", len(out))
 	}
 }
+
 // probePython 判断一个 python 可执行文件是否真能跑代码。
 // Windows 的 WindowsApps 存根会以 exit 9009 退出，必须实测而不是只看 LookPath。
 func probePython(path string) bool {

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jaykwok/artex/db"
+	"github.com/Arnoedxd/Arnoex/db"
 )
 
 func TestCYBConfigMasksToken(t *testing.T) {
@@ -34,6 +34,83 @@ func TestCYBConfigMasksToken(t *testing.T) {
 	}
 	if _, err := s.saveCybConfig(cybConfigRequest{BaseURL: strPtr("ftp://example")}); err == nil {
 		t.Fatal("invalid scheme should fail")
+	}
+}
+
+func TestCYBLoadConfigPreservesSavedBearerOverMCPBootstrap(t *testing.T) {
+	d, err := db.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	if _, err := d.Exec(`INSERT INTO mcp_servers(name,transport,url,env,enabled,insecure) VALUES('cyberstrike-ai','http','http://127.0.0.1:19999/mcp','{"X-MCP-Token":"static-token"}',1,1)`); err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{m: &Manager{pg: d}}
+	enabled := true
+	base := "http://127.0.0.1:19999/mcp"
+	auth := "bearer"
+	tok := "saved-bearer"
+	cfg, err := s.saveCybConfig(cybConfigRequest{Enabled: &enabled, BaseURL: &base, AuthType: &auth, Token: &tok})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.AuthType != "bearer" || cfg.Token != "saved-bearer" {
+		t.Fatalf("saved bearer overridden by mcp bootstrap: %+v", cfg)
+	}
+	headers := cybMCPHeaders(cfg)
+	if headers["Authorization"] != "Bearer saved-bearer" || headers["X-MCP-Token"] != "" {
+		t.Fatalf("bearer headers wrong: %+v", headers)
+	}
+}
+
+func TestCYBLoadConfigMCPBootstrapModes(t *testing.T) {
+	cases := []struct {
+		name      string
+		env       string
+		wantAuth  string
+		wantToken string
+		wantHdr   string
+	}{
+		{"static", `{"X-MCP-Token":"static-token"}`, "api_key", "static-token", "X-MCP-Token"},
+		{"bearer", `{"Authorization":"Bearer env-bearer"}`, "bearer", "env-bearer", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			d, err := db.Open(":memory:")
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer d.Close()
+			if _, err := d.Exec(`INSERT INTO mcp_servers(name,transport,url,env,enabled,insecure) VALUES('cyberstrike-ai','http','http://127.0.0.1:19999/mcp',?,1,1)`, tc.env); err != nil {
+				t.Fatal(err)
+			}
+			s := &Server{m: &Manager{pg: d}}
+			cfg := s.loadCybConfig()
+			if cfg.AuthType != tc.wantAuth || cfg.Token != tc.wantToken || cfg.AuthHeader != tc.wantHdr {
+				t.Fatalf("cfg = %+v want auth=%s token=%s hdr=%s", cfg, tc.wantAuth, tc.wantToken, tc.wantHdr)
+			}
+		})
+	}
+}
+
+func TestCYBSavedAPIKeyTokenNotOverwrittenByMCPBootstrap(t *testing.T) {
+	d, err := db.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	if _, err := d.Exec(`INSERT INTO mcp_servers(name,transport,url,env,enabled,insecure) VALUES('cyberstrike-ai','http','http://127.0.0.1:19999/mcp','{"X-MCP-Token":"static-token"}',1,1)`); err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{m: &Manager{pg: d}}
+	auth, tok, hdr := "api_key", "saved-static", "X-MCP-Token"
+	cfg, err := s.saveCybConfig(cybConfigRequest{AuthType: &auth, Token: &tok, AuthHeader: &hdr})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Token != "saved-static" || cfg.AuthType != "api_key" {
+		t.Fatalf("saved api_key overridden: %+v", cfg)
 	}
 }
 

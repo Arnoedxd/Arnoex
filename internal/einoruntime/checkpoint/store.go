@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/jaykwok/artex/db"
+	"github.com/Arnoedxd/Arnoex/db"
 	"github.com/cloudwego/eino/adk"
 )
 
@@ -35,7 +35,7 @@ func MetaFrom(ctx context.Context) (Meta, bool) {
 	return m, ok
 }
 
-// SQLiteCheckPointStore implements Eino's CheckPointStore on top of ARTEX's
+// SQLiteCheckPointStore implements Eino's CheckPointStore on top of ARNOEX's
 // SQLite eino_checkpoints table.
 type SQLiteCheckPointStore struct {
 	pg *db.DB

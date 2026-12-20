@@ -1,7 +1,7 @@
 {
-  "_comment": "新安装无需数据库配置，默认在 data/artex.sqlite 自动建库。ARTEX_DB_PATH 优先于 database.path。",
+  "_comment": "新安装无需数据库配置，默认在 data/arnoex.sqlite 自动建库。ARNOEX_DB_PATH 优先于 database.path。",
   "database": {
-    "path": "data/artex.sqlite"
+    "path": "data/arnoex.sqlite"
   },
   "_comment_skill_dir": "留空使用可执行文件同级的 skills/。",
   "skill_dir": "",

@@ -7,10 +7,10 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Arnoedxd/Arnoex/db"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
+	"github.com/Arnoedxd/Arnoex/webshell"
 	einotool "github.com/cloudwego/eino/components/tool"
-	"github.com/jaykwok/artex/db"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
-	"github.com/jaykwok/artex/webshell"
 )
 
 // shellTaskTools returns the WebShell workbench tool set bound to one shell-mode
@@ -117,8 +117,8 @@ func (s *Server) toolShellGenerate(taskID int64) einotool.BaseTool {
 		"preset", strParam("内置预设 key（来自 webshell_templates），如 php-eval / antsword-php / php-base64 / php-gzinflate / php-xor / php-behinder / jsp-cmd / asp-cmd / aspx-cmd"),
 		"template_id", shellIntParam("已保存的自定义模板 id（可选）"),
 		"template", strParam("自定义模板正文，支持 {{password}} / {{key}} 占位符（可选；给定时以模板正文为准）"),
-		"password", strParam("shell 参数名/密码（默认 pass；1-64 位 A-Z a-z 0-9 _ . @ -）"),
-		"key", strParam("16 字节密钥（xor/behinder 用，默认 e45e329feb5d925b）"),
+		"password", strParam("shell 参数名/密码（必填，无默认值；1-64 位 A-Z a-z 0-9 _ . @ -）"),
+		"key", strParam("16 字节密钥（xor/behinder 必填；无内置默认值，可由连接密码的 md5 前 16 位得到）"),
 		"filename", strParam("生成文件名，如 shell.php（默认 <preset>.<ext>）"),
 		"language", strParam("php | jsp | asp | aspx"),
 		"tool", strParam("chopper | antsword | behinder | godzilla | custom"),

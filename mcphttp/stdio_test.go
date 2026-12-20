@@ -10,14 +10,14 @@ import (
 	"testing"
 	"time"
 
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	"github.com/cloudwego/eino/schema"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
 )
 
 // TestHelperMCPStdioServer acts as a minimal stdio MCP JSON-RPC 2.0 server when
-// ARTEX_TEST_MCP_STDIO=1 is set in the subprocess environment.
+// ARNOEX_TEST_MCP_STDIO=1 is set in the subprocess environment.
 func TestHelperMCPStdioServer(t *testing.T) {
-	if os.Getenv("ARTEX_TEST_MCP_STDIO") != "1" {
+	if os.Getenv("ARNOEX_TEST_MCP_STDIO") != "1" {
 		return
 	}
 	sc := bufio.NewScanner(os.Stdin)
@@ -73,7 +73,7 @@ func TestStdioClientHandshakeListAndCall(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	cl, err := NewStdio(ctx, "demo", os.Args[0], map[string]string{"ARTEX_TEST_MCP_STDIO": "1"}, "-test.run=^TestHelperMCPStdioServer$")
+	cl, err := NewStdio(ctx, "demo", os.Args[0], map[string]string{"ARNOEX_TEST_MCP_STDIO": "1"}, "-test.run=^TestHelperMCPStdioServer$")
 	if err != nil {
 		t.Fatalf("NewStdio: %v", err)
 	}

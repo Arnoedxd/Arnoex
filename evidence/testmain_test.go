@@ -1,7 +1,7 @@
 package evidence
 
 import (
-	"github.com/jaykwok/artex/internal/testdb"
+	"github.com/Arnoedxd/Arnoex/internal/testdb"
 	"os"
 	"testing"
 )

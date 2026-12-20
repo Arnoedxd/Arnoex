@@ -1257,3 +1257,77 @@ CREATE TABLE IF NOT EXISTS task_purge_snapshots (
     retry_nudges JSON CHECK (json_valid(retry_nudges)) NOT NULL DEFAULT '[]',
     created_at   DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f','now') || '000000+00:00')
 );
+
+-- Append-only audit ledger for traceability. Business tables hold current
+-- state; this table preserves the ordered, hash-chained history of task
+-- creation, tool execution and recovery across both task modes. Rows are
+-- written by db/audit.go inside IMMEDIATE transactions and are never updated
+-- or deleted by normal business paths.
+CREATE TABLE IF NOT EXISTS audit_events (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts             TEXT NOT NULL,
+    task_id        INTEGER NOT NULL DEFAULT 0,
+    task_mode      TEXT NOT NULL DEFAULT '',
+    event_type     TEXT NOT NULL,
+    actor          TEXT NOT NULL DEFAULT '',
+    intent_id      INTEGER NOT NULL DEFAULT 0,
+    run_id         TEXT NOT NULL DEFAULT '',
+    tool_call_id   TEXT NOT NULL DEFAULT '',
+    tool_name      TEXT NOT NULL DEFAULT '',
+    status         TEXT NOT NULL DEFAULT '',
+    payload_json   TEXT NOT NULL DEFAULT '{}',
+    payload_sha256 TEXT NOT NULL DEFAULT '',
+    prev_hash      TEXT NOT NULL,
+    event_hash     TEXT NOT NULL UNIQUE
+);
+CREATE INDEX IF NOT EXISTS idx_audit_events_task ON audit_events(task_id, id);
+CREATE INDEX IF NOT EXISTS idx_audit_events_type ON audit_events(event_type, id);
+
+-- Signed checkpoints anchor the append-only audit chain at a point in time.
+-- Signatures are produced with a separate audit key kept outside the DB and
+-- verified by the server before a checkpoint is trusted.
+CREATE TABLE IF NOT EXISTS audit_checkpoints (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts             TEXT NOT NULL,
+    last_event_id  INTEGER NOT NULL,
+    event_count    INTEGER NOT NULL,
+    head_hash      TEXT NOT NULL,
+    key_id         TEXT NOT NULL,
+    version        INTEGER NOT NULL DEFAULT 1,
+    signature      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_audit_checkpoints_event ON audit_checkpoints(last_event_id, id);
+
+-- Capability registry for mode-aware tool admission. required_mode is one of
+-- any, pentest (standard), or shell (unrestricted). Tools with no row fall back
+-- to the namespace policy in the resolver.
+CREATE TABLE IF NOT EXISTS tool_capabilities (
+    tool_key      TEXT PRIMARY KEY,
+    domain        TEXT NOT NULL DEFAULT 'external',
+    required_mode TEXT NOT NULL DEFAULT 'any',
+    note          TEXT NOT NULL DEFAULT '',
+    updated_at    DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f','now') || '000000+00:00')
+);
+
+CREATE TABLE IF NOT EXISTS task_policy_snapshots (
+    task_id        INTEGER PRIMARY KEY REFERENCES tasks(id) ON DELETE CASCADE,
+    policy_version INTEGER NOT NULL,
+    mode           TEXT NOT NULL,
+    policy_json    TEXT NOT NULL,
+    created_at     DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%f','now') || '000000+00:00')
+);
+CREATE TRIGGER IF NOT EXISTS trg_task_policy_snapshot_immutable
+BEFORE UPDATE ON task_policy_snapshots
+BEGIN
+    SELECT RAISE(ABORT, 'task policy snapshot is immutable');
+END;
+
+-- Mode is a security boundary and must not be changed in place after task
+-- creation. Moving between standard and unrestricted requires a new task and
+-- a new explicit authorization/audit trail.
+CREATE TRIGGER IF NOT EXISTS trg_tasks_mode_immutable
+BEFORE UPDATE OF mode ON tasks
+FOR EACH ROW WHEN NEW.mode IS NOT OLD.mode
+BEGIN
+    SELECT RAISE(ABORT, 'task mode is immutable');
+END;

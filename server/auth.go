@@ -32,11 +32,11 @@ const (
 	maxPasswordBytes = 72
 
 	// Single administrator display/login name shown by the UI. Existing tokens
-	// signed with legacy subject "ARTEX" stay valid, and API clients may keep
+	// signed with legacy subject "ARNOEX" stay valid, and API clients may keep
 	// posting the legacy login name during the transition; newly issued tokens
 	// always carry the Arnoex subject.
 	adminUsername       = "Arnoex"
-	legacyAdminUsername = "ARTEX"
+	legacyAdminUsername = "ARNOEX"
 )
 
 // errDataSourceUnavailable 是密码相关读操作失败时统一的回复。这些 handler 绝不能
@@ -126,7 +126,7 @@ func verifyJWT(tokenStr string, key []byte) bool {
 }
 
 // extractToken reads the JWT from the Authorization: Bearer header or the
-// same-origin artex_token cookie. Query-string tokens are intentionally not
+// same-origin arnoex_token cookie. Query-string tokens are intentionally not
 // accepted so credentials never enter access logs or browser history.
 func extractToken(r *http.Request) string {
 	if h := r.Header.Get("Authorization"); strings.HasPrefix(h, "Bearer ") {
@@ -135,14 +135,14 @@ func extractToken(r *http.Request) string {
 	if c, err := r.Cookie("arnoex_token"); err == nil && c.Value != "" {
 		return c.Value
 	}
-	if c, err := r.Cookie("artex_token"); err == nil && c.Value != "" {
+	if c, err := r.Cookie("arnoex_token"); err == nil && c.Value != "" {
 		return c.Value
 	}
 	return ""
 }
 
 // isTokenValid verifies tok against the current auth.password_hash in SQLite
-// (single PK lookup so an out-of-process `artex -reset-password` revokes old
+// (single PK lookup so an out-of-process `arnoex -reset-password` revokes old
 // JWTs immediately).
 func (s *Server) isTokenValid(tok string) (valid bool, dbErr error) {
 	if tok == "" || s == nil || s.m == nil || s.m.pg == nil {

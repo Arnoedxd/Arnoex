@@ -48,7 +48,7 @@ func (m *ShellManager) Close() {
 }
 
 // ShellSessionTools returns the 5 interactive PTY shell tools (shell_open,
-// shell_send, shell_read, shell_list, shell_close) matching ARTEX's guard and
+// shell_send, shell_read, shell_list, shell_close) matching ARNOEX's guard and
 // prompt contracts.
 func ShellSessionTools(cfg Config) []einotool.BaseTool {
 	fallbackMgr := cfg.Shells

@@ -13,16 +13,16 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/runner"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/components/model"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/compose"
 	"github.com/cloudwego/eino/schema"
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
-	"github.com/jaykwok/artex/internal/einoruntime/runner"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
 )
 
 // RoleSpec describes one read-only subagent role. The prompt is the role's
@@ -102,7 +102,7 @@ func (f *Factory) Role(key string) (RoleSpec, bool) {
 }
 
 // RunSubagent executes one isolated read-only analysis task via Eino's native
-// adk.NewAgentTool execution kernel wrapped with ARTEX's depth, semaphore,
+// adk.NewAgentTool execution kernel wrapped with ARNOEX's depth, semaphore,
 // output bounding, and correlation metadata shell.
 func (f *Factory) RunSubagent(ctx context.Context, role, task, workflowStep string) (string, error) {
 	return f.runSubagent(ctx, role, task, workflowStep)

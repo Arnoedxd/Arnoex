@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"strings"
 	"time"
 )
@@ -129,6 +130,18 @@ func (d *DB) CreateFindingRetest(ctx context.Context, findingID int64, notes str
 	if err != nil {
 		return nil, nil, false, err
 	}
+	var auditTaskID int64
+	_ = tx.QueryRowContext(ctx, `SELECT COALESCE(task_id,0) FROM findings WHERE id=$1`, findingID).Scan(&auditTaskID)
+	if _, aerr := d.appendAuditEventTx(ctx, tx, AuditEventInput{
+		TaskID: auditTaskID, EventType: "finding.retest.started", Actor: "operator",
+		Status: "pending",
+		Payload: map[string]any{
+			"retest_id": r.ID, "finding_id": findingID, "conversation_id": c.ID,
+			"notes_len": len(strings.TrimSpace(notes)),
+		},
+	}); aerr != nil {
+		return nil, nil, false, fmt.Errorf("audit retest start: %w", aerr)
+	}
 	if err = tx.Commit(); err != nil {
 		return nil, nil, false, err
 	}
@@ -213,6 +226,22 @@ func (d *DB) RecordFindingRetestResult(ctx context.Context, conversationID int64
 	} else if n == 0 {
 		return ErrRetestNotRunning
 	}
+	var retestID, findingID, taskID int64
+	if qerr := d.QueryRowContext(ctx, `
+SELECT r.id, r.finding_id, COALESCE(f.task_id,0)
+FROM finding_retests r LEFT JOIN findings f ON f.id=r.finding_id
+WHERE r.conversation_id=$1 AND r.status='running' ORDER BY r.id DESC LIMIT 1`, conversationID).Scan(&retestID, &findingID, &taskID); qerr == nil {
+		if _, aerr := d.AppendAuditEvent(ctx, AuditEventInput{
+			TaskID: taskID, EventType: "finding.retest.result", Actor: FindingRetestAgentKey, Status: verdict,
+			Payload: map[string]any{
+				"retest_id": retestID, "finding_id": findingID, "verdict": verdict,
+				"summary_sha256": journalTextHash(summary), "evidence_sha256": journalTextHash(evidence),
+				"summary_len": len(summary), "evidence_len": len(evidence),
+			},
+		}); aerr != nil {
+			log.Printf("[audit] finding.retest.result retest=%d: %v", retestID, aerr)
+		}
+	}
 	return nil
 }
 
@@ -261,6 +290,17 @@ func (d *DB) FinishFindingRetest(id int64, status, reason string) error {
 		if _, _, _, _, err := SetFindingStatusTx(context.Background(), tx, findingID, FindingFixed); err != nil {
 			return err
 		}
+	}
+	var auditTaskID int64
+	_ = tx.QueryRow(`SELECT COALESCE(task_id,0) FROM findings WHERE id=$1`, findingID).Scan(&auditTaskID)
+	if _, aerr := d.appendAuditEventTx(context.Background(), tx, AuditEventInput{
+		TaskID: auditTaskID, EventType: "finding.retest.finished", Actor: "system", Status: finalStatus,
+		Payload: map[string]any{
+			"retest_id": id, "finding_id": findingID, "status": finalStatus,
+			"verdict": verdict, "reason_len": len(reason),
+		},
+	}); aerr != nil {
+		return fmt.Errorf("audit retest finish: %w", aerr)
 	}
 	return tx.Commit()
 }

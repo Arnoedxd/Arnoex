@@ -6,7 +6,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
 )
 
 // processStart is used only by diagnostics to report lightweight uptime.

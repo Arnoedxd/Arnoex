@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"sync"
 
-	"github.com/jaykwok/artex/db"
+	"github.com/Arnoedxd/Arnoex/db"
 )
 
 // StreamEventKind discriminates typed live SSE frames delivered by Broadcaster.

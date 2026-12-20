@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/internal/einoruntime/checkpoint"
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
-	"github.com/jaykwok/artex/internal/einoruntime/tools"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/checkpoint"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/components/model"
 	einotool "github.com/cloudwego/eino/components/tool"
@@ -732,7 +732,7 @@ func (allowAllGuardEval) PostToolUse(context.Context, string, json.RawMessage, s
 
 func TestGuardInterruptFailsClosedWhenStateMissing(t *testing.T) {
 	ctx := context.Background()
-	pg, err := db.Open(filepath.Join(t.TempDir(), "artex.db"))
+	pg, err := db.Open(filepath.Join(t.TempDir(), "arnoex.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jaykwok/artex/mcphttp"
+	"github.com/Arnoedxd/Arnoex/mcphttp"
 )
 
 type cybMCPTool struct {
@@ -37,8 +37,11 @@ func cybMCPHeaders(cfg cybConfig) map[string]string {
 	if cfg.Token == "" {
 		return headers
 	}
-	if cfg.AuthType == "bearer" {
+	if strings.EqualFold(strings.TrimSpace(cfg.AuthType), "bearer") {
 		headers["Authorization"] = "Bearer " + cfg.Token
+		return headers
+	}
+	if strings.EqualFold(strings.TrimSpace(cfg.AuthType), "none") {
 		return headers
 	}
 	name := strings.TrimSpace(cfg.AuthHeader)

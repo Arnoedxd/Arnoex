@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jaykwok/artex/agent"
+	"github.com/Arnoedxd/Arnoex/agent"
 )
 
 func newTaskRevivalFixture(t *testing.T, status string, cached bool) (*Server, *Task) {

@@ -11,7 +11,7 @@ fs.writeFileSync(
     counts: { facts: 4, hints: 2, findings: 3, assets: 7 },
     last_synced_at: "2026-12-16T00:00:00Z",
     recent: [
-      { id: 11, task_id: 7, task_name: "演示任务", kind: "finding", state: "confirmed", title: "CYB 同步发现示例", summary: "由 CYB 桥接同步到 ARTEX 的只读记录。", updated_at: "2026-12-16T00:00:00Z" },
+      { id: 11, task_id: 7, task_name: "演示任务", kind: "finding", state: "confirmed", title: "CYB 同步发现示例", summary: "由 CYB 桥接同步到 ARNOEX 的只读记录。", updated_at: "2026-12-16T00:00:00Z" },
       { id: 12, task_id: 7, kind: "hint", state: "active", title: "CYB 正在验证的方向", updated_at: "2026-12-15T23:30:00Z" }
     ]
   }) };`,

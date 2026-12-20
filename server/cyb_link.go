@@ -97,14 +97,18 @@ func (s *Server) loadCybConfig() cybConfig {
 	if v, ok, err := pg.GetSetting(cybSetAPIPrefix); err == nil && ok {
 		cfg.APIPrefix = strings.Trim(strings.TrimSpace(v), "/")
 	}
+	savedAuthType := ""
+	tokenFromSettings := false
 	if v, ok, err := pg.GetSetting(cybSetAuthType); err == nil && ok && strings.TrimSpace(v) != "" {
-		cfg.AuthType = strings.TrimSpace(v)
+		savedAuthType = strings.ToLower(strings.TrimSpace(v))
+		cfg.AuthType = savedAuthType
 	}
 	if v, ok, err := pg.GetSetting(cybSetAuthHeader); err == nil && ok {
 		cfg.AuthHeader = strings.TrimSpace(v)
 	}
 	if v, ok, err := pg.GetSetting(cybSetToken); err == nil && ok {
 		cfg.Token = strings.TrimSpace(v)
+		tokenFromSettings = cfg.Token != ""
 	}
 	if v, ok, err := pg.GetSetting(cybSetEndpointMap); err == nil && ok && strings.TrimSpace(v) != "" {
 		_ = json.Unmarshal([]byte(v), &cfg.EndpointPaths)
@@ -130,19 +134,59 @@ func (s *Server) loadCybConfig() cybConfig {
 				cfg.Insecure = insecure
 			}
 			var m map[string]string
+			staticToken, bearerToken := "", ""
 			if json.Unmarshal([]byte(env), &m) == nil {
 				for k, v := range m {
-					if strings.EqualFold(k, "X-MCP-Token") && strings.TrimSpace(v) != "" {
-						// For the CyberStrikeAI MCP adapter this token is canonical; a web
-						// login password saved in the generic token field must not break it.
-						cfg.Token = strings.TrimSpace(v)
-						cfg.AuthType = "api_key"
-						cfg.AuthHeader = k
+					val := strings.TrimSpace(v)
+					if strings.EqualFold(strings.TrimSpace(k), "X-MCP-Token") && val != "" {
+						staticToken = val
+					}
+					if strings.EqualFold(strings.TrimSpace(k), "Authorization") && len(val) > 7 && strings.EqualFold(val[:7], "Bearer ") {
+						if token := strings.TrimSpace(val[7:]); token != "" {
+							bearerToken = token
+						}
 					}
 				}
 			}
-			cfg.AuthType = "api_key"
-			cfg.AuthHeader = "X-MCP-Token"
+			switch savedAuthType {
+			case "bearer":
+				// Explicit CYB setting wins over the mcp_servers bootstrap entry;
+				// CyberStrikeAI's default user Bearer mode must not be rewritten to
+				// the static X-MCP-Token header.
+				cfg.AuthType = "bearer"
+				cfg.AuthHeader = ""
+				if !tokenFromSettings && bearerToken != "" {
+					cfg.Token = bearerToken
+				}
+			case "api_key":
+				cfg.AuthType = "api_key"
+				if strings.TrimSpace(cfg.AuthHeader) == "" {
+					cfg.AuthHeader = "X-MCP-Token"
+				}
+				if !tokenFromSettings && staticToken != "" && strings.EqualFold(cfg.AuthHeader, "X-MCP-Token") {
+					cfg.Token = staticToken
+				}
+			case "none":
+				cfg.AuthType = "none"
+				cfg.AuthHeader = ""
+			default:
+				// No explicit saved auth type: legacy bootstrap. X-MCP-Token is
+				// canonical when present; otherwise honour a Bearer entry in the
+				// existing cyberstrike-ai MCP server env.
+				switch {
+				case staticToken != "":
+					cfg.AuthType = "api_key"
+					cfg.AuthHeader = "X-MCP-Token"
+					cfg.Token = staticToken
+				case bearerToken != "":
+					cfg.AuthType = "bearer"
+					cfg.AuthHeader = ""
+					cfg.Token = bearerToken
+				default:
+					cfg.AuthType = "api_key"
+					cfg.AuthHeader = "X-MCP-Token"
+				}
+			}
 		}
 	}
 	cfg.TokenConfigured = cfg.Token != ""
@@ -229,14 +273,14 @@ func (s *Server) saveCybConfig(req cybConfigRequest) (cybConfig, error) {
 	}
 	pg := s.m.pg
 	vals := map[string]string{
-		cybSetEnabled:   strconv.FormatBool(cur.Enabled),
-		cybSetBaseURL:   cur.BaseURL,
-		cybSetAPIPrefix: cur.APIPrefix,
-		cybSetAuthType:  cur.AuthType,
+		cybSetEnabled:    strconv.FormatBool(cur.Enabled),
+		cybSetBaseURL:    cur.BaseURL,
+		cybSetAPIPrefix:  cur.APIPrefix,
+		cybSetAuthType:   cur.AuthType,
 		cybSetAuthHeader: cur.AuthHeader,
-		cybSetToken:     cur.Token,
-		cybSetAdapter:   cur.Adapter,
-		cybSetInsecure:  strconv.FormatBool(cur.Insecure),
+		cybSetToken:      cur.Token,
+		cybSetAdapter:    cur.Adapter,
+		cybSetInsecure:   strconv.FormatBool(cur.Insecure),
 	}
 	if len(cur.EndpointPaths) > 0 {
 		b, _ := json.Marshal(cur.EndpointPaths)
@@ -629,17 +673,17 @@ func cybNormalizeObject(kind string, m map[string]any) cybObject {
 		payload = payload[:32768]
 	}
 	obj := cybObject{
-		Kind:       kind,
-		ExternalID: extID,
-		TaskID:     cybPickString(m, "task_id", "taskId", "task"),
-		ProjectID:  cybPickString(m, "project_id", "projectId", "project"),
-		Title:      trimRunes(title, 300),
-		Summary:    trimRunes(summary, 4000),
-		State:      cybPickString(m, "state", "status", "phase"),
-		Severity:   cybPickString(m, "severity", "level", "priority"),
+		Kind:        kind,
+		ExternalID:  extID,
+		TaskID:      cybPickString(m, "task_id", "taskId", "task"),
+		ProjectID:   cybPickString(m, "project_id", "projectId", "project"),
+		Title:       trimRunes(title, 300),
+		Summary:     trimRunes(summary, 4000),
+		State:       cybPickString(m, "state", "status", "phase"),
+		Severity:    cybPickString(m, "severity", "level", "priority"),
 		PayloadJSON: payload,
-		UpdatedAt:  cybParseTime(cybLookup(m, "updated_at", "updatedAt", "modified_at", "mtime", "timestamp", "time")),
-		FetchedAt:  time.Now().Unix(),
+		UpdatedAt:   cybParseTime(cybLookup(m, "updated_at", "updatedAt", "modified_at", "mtime", "timestamp", "time")),
+		FetchedAt:   time.Now().Unix(),
 	}
 	if obj.Title == "" {
 		obj.Title = obj.ExternalID
@@ -675,13 +719,13 @@ type cybSyncRequest struct {
 }
 
 type cybSyncResult struct {
-	ID         int64            `json:"id"`
-	Status     string           `json:"status"`
-	Counts     map[string]int   `json:"counts"`
-	Errors     []string         `json:"errors,omitempty"`
-	ElapsedMS  int64            `json:"elapsed_ms"`
-	StartedAt  int64            `json:"started_at"`
-	FinishedAt int64            `json:"finished_at"`
+	ID         int64          `json:"id"`
+	Status     string         `json:"status"`
+	Counts     map[string]int `json:"counts"`
+	Errors     []string       `json:"errors,omitempty"`
+	ElapsedMS  int64          `json:"elapsed_ms"`
+	StartedAt  int64          `json:"started_at"`
+	FinishedAt int64          `json:"finished_at"`
 }
 
 var cybSyncKinds = []string{"tasks", "findings", "assets", "facts", "hints", "events"}
@@ -792,21 +836,21 @@ func (s *Server) syncCyb(w http.ResponseWriter, r *http.Request) {
 // ---------------------------------------------------------------------------
 
 type cybItemDTO struct {
-	ID          string `json:"id"`
-	Source      string `json:"source"` // remote | bridge
-	Kind        string `json:"kind"`
-	ExternalID  string `json:"external_id,omitempty"`
-	TaskID      string `json:"task_id,omitempty"`
-	TaskName    string `json:"task_name,omitempty"`
-	ProjectID   string `json:"project_id,omitempty"`
-	Title       string `json:"title"`
-	Summary     string `json:"summary,omitempty"`
-	State       string `json:"state,omitempty"`
-	Severity    string `json:"severity,omitempty"`
-	UpdatedAt   int64  `json:"updated_at,omitempty"`
-	FetchedAt   int64  `json:"fetched_at,omitempty"`
-	PayloadJSON string `json:"payload_json,omitempty"`
-	Controllable bool  `json:"controllable,omitempty"`
+	ID           string `json:"id"`
+	Source       string `json:"source"` // remote | bridge
+	Kind         string `json:"kind"`
+	ExternalID   string `json:"external_id,omitempty"`
+	TaskID       string `json:"task_id,omitempty"`
+	TaskName     string `json:"task_name,omitempty"`
+	ProjectID    string `json:"project_id,omitempty"`
+	Title        string `json:"title"`
+	Summary      string `json:"summary,omitempty"`
+	State        string `json:"state,omitempty"`
+	Severity     string `json:"severity,omitempty"`
+	UpdatedAt    int64  `json:"updated_at,omitempty"`
+	FetchedAt    int64  `json:"fetched_at,omitempty"`
+	PayloadJSON  string `json:"payload_json,omitempty"`
+	Controllable bool   `json:"controllable,omitempty"`
 }
 
 type cybItemsResponse struct {
@@ -994,21 +1038,21 @@ func (s *Server) listCybItems(w http.ResponseWriter, r *http.Request) {
 // ---------------------------------------------------------------------------
 
 type cybActionRequest struct {
-	Action     string         `json:"action"`
-	TargetID   string         `json:"target_id"`
-	Kind       string         `json:"kind,omitempty"`
-	Params     map[string]any `json:"params,omitempty"`
-	IdempotencyKey string      `json:"idempotency_key,omitempty"`
+	Action         string         `json:"action"`
+	TargetID       string         `json:"target_id"`
+	Kind           string         `json:"kind,omitempty"`
+	Params         map[string]any `json:"params,omitempty"`
+	IdempotencyKey string         `json:"idempotency_key,omitempty"`
 }
 
 type cybActionResponse struct {
-	OK         bool            `json:"ok"`
-	OperationID int64          `json:"operation_id"`
-	Action     string          `json:"action"`
-	Status     string          `json:"status"`
-	StatusCode int             `json:"status_code,omitempty"`
-	Response   json.RawMessage `json:"response,omitempty"`
-	Error      string          `json:"error,omitempty"`
+	OK          bool            `json:"ok"`
+	OperationID int64           `json:"operation_id"`
+	Action      string          `json:"action"`
+	Status      string          `json:"status"`
+	StatusCode  int             `json:"status_code,omitempty"`
+	Response    json.RawMessage `json:"response,omitempty"`
+	Error       string          `json:"error,omitempty"`
 }
 
 var cybActionPaths = map[string]string{

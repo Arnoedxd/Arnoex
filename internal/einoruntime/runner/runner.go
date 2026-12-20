@@ -1,4 +1,4 @@
-// Package runner drives ARTEX's CloudWeGo Eino ADK ChatModelAgent sessions,
+// Package runner drives ARNOEX's CloudWeGo Eino ADK ChatModelAgent sessions,
 // assembling the ordered middleware stack, streaming structured events to
 // Activity recorders, persisting SQLite sessions, handling Interrupt/Resume
 // checkpoints, and running the WorkerFinalizer exit gate.
@@ -12,17 +12,17 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/checkpoint"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/trace"
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/components/model"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/compose"
 	"github.com/cloudwego/eino/schema"
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/internal/einoruntime/checkpoint"
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
-	"github.com/jaykwok/artex/internal/einoruntime/trace"
 )
 
 // EventKind identifies a normalized event emitted during an Eino agent run.
@@ -153,7 +153,7 @@ type Result struct {
 	Err        error
 }
 
-// BuildAgent constructs an Eino ChatModelAgent wired with ARTEX's ordered
+// BuildAgent constructs an Eino ChatModelAgent wired with ARNOEX's ordered
 // middleware stack (LoopGuard first/outermost, then ModelOptions, Settlement,
 // Compaction, ToolConcurrency, Skill/ToolSearch, PlanTask, GuardInterrupt,
 // Finalizer). It is shared by Run

@@ -17,7 +17,7 @@ type Database struct {
 // Purge configures the prompt-injection ("破甲") layer that package purge applies
 // to every model request. The payload itself lives in a file (prompt-inject.md);
 // this block only decides whether it runs and where it is read from. An absent
-// block means disabled -- ARTEX behaves exactly as it did before.
+// block means disabled -- ARNOEX behaves exactly as it did before.
 type Purge struct {
 	// Enabled: nil/absent = off, true = inject on every model request.
 	Enabled *bool `json:"enabled"`
@@ -33,7 +33,7 @@ type Purge struct {
 	Strip []string `json:"strip"`
 	// Judge also injects into the LLM fallback judge. Off by default: that model
 	// decides whether a tool call may run, so a "never refuse" payload there would
-	// turn ARTEX's own gate into allow-all.
+	// turn ARNOEX's own gate into allow-all.
 	Judge bool `json:"judge"`
 	// GuardBypass makes the intercept layer stand down for every tool call (the
 	// platform-side half of the armour; the audit log still records it).
@@ -115,7 +115,7 @@ func isGoRunDir(dir string) bool {
 }
 
 // Path returns the config file path. Resolution order:
-//  1. env ARTEX_CONFIG (explicit override)
+//  1. env ARNOEX_CONFIG (explicit override)
 //  2. ./config.json in the current working directory (running from the project
 //     dir — robust no matter where `go run` placed the temp/cached binary)
 //  3. config.json next to the executable (a distributed binary keeps it beside)
@@ -123,7 +123,7 @@ func isGoRunDir(dir string) bool {
 // The first existing file wins. If none exist, the CWD path is returned so the
 // "not found" message points at the project dir the user most likely expected.
 func Path() string {
-	if v := strings.TrimSpace(os.Getenv("ARTEX_CONFIG")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("ARNOEX_CONFIG")); v != "" {
 		return v
 	}
 	var candidates []string
@@ -153,12 +153,12 @@ func Load() Config {
 
 // SkillDir returns the skill root directory with precedence:
 //
-//	env ARTEX_SKILL_DIR  >  config file (skill_dir)  >  BaseDir()/skills
+//	env ARNOEX_SKILL_DIR  >  config file (skill_dir)  >  BaseDir()/skills
 //
 // The directory is created if it does not exist.
 func SkillDir() string {
 	var d string
-	if v := strings.TrimSpace(os.Getenv("ARTEX_SKILL_DIR")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("ARNOEX_SKILL_DIR")); v != "" {
 		d = v
 	} else if v := strings.TrimSpace(Load().SkillDir); v != "" {
 		d = v
@@ -171,11 +171,11 @@ func SkillDir() string {
 
 // SQLitePath selects a local file; no database server or credentials are needed.
 func SQLitePath() (path, source string, err error) {
-	if v := strings.TrimSpace(os.Getenv("ARTEX_DB_PATH")); v != "" {
-		return v, "环境变量 ARTEX_DB_PATH", nil
+	if v := strings.TrimSpace(os.Getenv("ARNOEX_DB_PATH")); v != "" {
+		return v, "环境变量 ARNOEX_DB_PATH", nil
 	}
 	if v := strings.TrimSpace(Load().Database.Path); v != "" {
 		return v, "配置文件 " + Path() + " (database.path)", nil
 	}
-	return filepath.Join(BaseDir(), "data", "artex.sqlite"), "默认 SQLite 文件", nil
+	return filepath.Join(BaseDir(), "data", "arnoex.sqlite"), "默认 SQLite 文件", nil
 }

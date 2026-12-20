@@ -16,11 +16,11 @@ func (s *Server) updateTaskLLMConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		LLMProfileIDs      []int64 `json:"llm_profile_ids"`
-		ActiveLLMProfileID *int64  `json:"active_llm_profile_id"`
-		LLMMainProfileID    *int64 `json:"llm_main_profile_id"`
-		LLMPlannerProfileID *int64 `json:"llm_planner_profile_id"`
-		LLMWorkerProfileID  *int64 `json:"llm_worker_profile_id"`
+		LLMProfileIDs       []int64 `json:"llm_profile_ids"`
+		ActiveLLMProfileID  *int64  `json:"active_llm_profile_id"`
+		LLMMainProfileID    *int64  `json:"llm_main_profile_id"`
+		LLMPlannerProfileID *int64  `json:"llm_planner_profile_id"`
+		LLMWorkerProfileID  *int64  `json:"llm_worker_profile_id"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeErr(w, 400, "bad json: "+err.Error())
@@ -48,13 +48,13 @@ func (s *Server) updateTaskLLMConfig(w http.ResponseWriter, r *http.Request) {
 	llmState := t.llmStateSnapshot()
 	mainID, plannerID, workerID := t.llmRoleSnapshot()
 	writeJSON(w, 200, map[string]any{
-		"id":                      t.ID,
-		"llm_profile_ids":         llmState.ProfileIDs,
-		"active_llm_profile_id":   llmState.ActiveID,
-		"llm_failover_state":      llmState.FailoverState,
-		"reopened_intents":        reopened,
-		"llm_main_profile_id":     mainID,
-		"llm_planner_profile_id":  plannerID,
-		"llm_worker_profile_id":   workerID,
+		"id":                     t.ID,
+		"llm_profile_ids":        llmState.ProfileIDs,
+		"active_llm_profile_id":  llmState.ActiveID,
+		"llm_failover_state":     llmState.FailoverState,
+		"reopened_intents":       reopened,
+		"llm_main_profile_id":    mainID,
+		"llm_planner_profile_id": plannerID,
+		"llm_worker_profile_id":  workerID,
 	})
 }

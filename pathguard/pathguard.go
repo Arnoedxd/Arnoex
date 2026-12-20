@@ -1,4 +1,4 @@
-// Package pathguard 挡住 agent 的文件类工具读到 ARTEX 自己的控制面秘密。
+// Package pathguard 挡住 agent 的文件类工具读到 ARNOEX 自己的控制面秘密。
 //
 // 移植自 reArtex/pathguard，并按本机（Windows + SQLite 单机部署）做了适配：
 //   - 秘密清单不再写死 /app/... 的容器路径，改为启动期按 config.BaseDir() 现算；
@@ -42,13 +42,13 @@ var (
 
 // relSecrets 是相对 baseDir 的平台秘密（文件或目录）。
 var relSecrets = []string{
-	"jwt.key",              // JWT 签名密钥：拿到即可伪造任意登录态
-	"config.json",          // 可能含 database.path / skill_dir，且是平台配置面
-	".env",                 // 环境变量落盘（LLM key、代理口令等）
-	"data/traffic/_ca",     // MITM CA 私钥：拿到即可解密本机所有被录流量
-	"data/artex.sqlite",    // 主业务库：全部资产/漏洞/凭据/会话
-	"data/artex.sqlite-wal",
-	"data/artex.sqlite-shm",
+	"jwt.key",            // JWT 签名密钥：拿到即可伪造任意登录态
+	"config.json",        // 可能含 database.path / skill_dir，且是平台配置面
+	".env",               // 环境变量落盘（LLM key、代理口令等）
+	"data/traffic/_ca",   // MITM CA 私钥：拿到即可解密本机所有被录流量
+	"data/arnoex.sqlite", // 主业务库：全部资产/漏洞/凭据/会话
+	"data/arnoex.sqlite-wal",
+	"data/arnoex.sqlite-shm",
 }
 
 // procSecrets 是类 Unix 下会泄露进程环境的入口（形态特殊，单独判定）。
@@ -150,18 +150,18 @@ func denyReason(real string) error {
 
 	for _, s := range secrets {
 		if within(r, s) {
-			return fmt.Errorf("目标是 ARTEX 平台自身的凭据/控制面文件（%s）", s)
+			return fmt.Errorf("目标是 ARNOEX 平台自身的凭据/控制面文件（%s）", s)
 		}
 	}
 	if caDir != "" && within(r, caDir) {
-		return fmt.Errorf("目标是 ARTEX 的 MITM CA 私钥目录（%s）", caDir)
+		return fmt.Errorf("目标是 ARNOEX 的 MITM CA 私钥目录（%s）", caDir)
 	}
 	if jwtPath != "" && r == jwtPath {
-		return fmt.Errorf("目标是 ARTEX 的 JWT 签名密钥（%s）", jwtPath)
+		return fmt.Errorf("目标是 ARNOEX 的 JWT 签名密钥（%s）", jwtPath)
 	}
 	for _, c := range cfgs {
 		if r == c {
-			return fmt.Errorf("目标是 ARTEX 的配置文件（%s，可能含数据库路径与密钥）", c)
+			return fmt.Errorf("目标是 ARNOEX 的配置文件（%s，可能含数据库路径与密钥）", c)
 		}
 	}
 	if procSecretMatch(r) {

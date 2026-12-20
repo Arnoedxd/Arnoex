@@ -1,4 +1,4 @@
-// Package recipes implements ARTEX's strict argv-only recipe format (version 1).
+// Package recipes implements ARNOEX's strict argv-only recipe format (version 1).
 package recipes
 
 import (
@@ -16,11 +16,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jaykwok/artex/config"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
-	"github.com/jaykwok/artex/internal/toolrun"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"
+	"github.com/Arnoedxd/Arnoex/config"
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
+	"github.com/Arnoedxd/Arnoex/internal/toolrun"
 	"gopkg.in/yaml.v3"
 )
 

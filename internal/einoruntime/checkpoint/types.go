@@ -1,5 +1,5 @@
 // Package checkpoint persists Eino ADK interrupt checkpoints and conversation
-// histories into ARTEX's single SQLite database with explicit task/conversation
+// histories into ARNOEX's single SQLite database with explicit task/conversation
 // ownership so deletion and archive/restore stay atomic.
 package checkpoint
 
@@ -42,7 +42,7 @@ type GuardResumeDecision struct {
 }
 
 func init() {
-	schema.RegisterName[*GuardInterruptInfo]("artex_guard_interrupt_info")
-	schema.RegisterName[*GuardInterruptState]("artex_guard_interrupt_state")
-	schema.RegisterName[*GuardResumeDecision]("artex_guard_resume_decision")
+	schema.RegisterName[*GuardInterruptInfo]("arnoex_guard_interrupt_info")
+	schema.RegisterName[*GuardInterruptState]("arnoex_guard_interrupt_state")
+	schema.RegisterName[*GuardResumeDecision]("arnoex_guard_resume_decision")
 }

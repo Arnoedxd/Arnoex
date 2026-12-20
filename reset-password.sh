@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reset the SQLite-backed administrator password through ARTEX itself.
+# Reset the SQLite-backed administrator password through ARNOEX itself.
 set -euo pipefail
 cd "$(cd "$(dirname "$0")" && pwd)"
 mode=local
@@ -16,10 +16,10 @@ read -r -s -p '输入新密码（至少 8 个字符）：' password; echo >&2
 read -r -s -p '再次输入：' confirmation; echo >&2
 [ "$password" = "$confirmation" ] || { echo '两次输入不一致' >&2; exit 1; }
 if [ "$mode" = docker ]; then
-  printf '%s\n' "$password" | docker compose exec -T artex /app/artex -reset-password
+  printf '%s\n' "$password" | docker compose exec -T arnoex /app/arnoex -reset-password
 elif [ "$mode" = local ]; then
-  [ -z "$config_path" ] || export ARTEX_CONFIG="$config_path"
-  printf '%s\n' "$password" | ./artex -reset-password
+  [ -z "$config_path" ] || export ARNOEX_CONFIG="$config_path"
+  printf '%s\n' "$password" | ./arnoex -reset-password
 else
   echo 'mode must be local or docker' >&2; exit 1
 fi

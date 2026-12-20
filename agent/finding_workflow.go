@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/jaykwok/artex/db"
+	"github.com/Arnoedxd/Arnoex/db"
 	einotool "github.com/cloudwego/eino/components/tool"
 )
 
@@ -139,6 +139,7 @@ func (t *ToolSet) findingRefsFromHint(hintID int64, explicit []db.TrafficRef) ([
 	}
 	return db.NormalizeTrafficRefs(append(append([]db.TrafficRef{}, explicit...), payload.Refs...))
 }
+
 // hasTool 判断工具列表里是否有某个名字（findingWorkflowTools 的两条分支共用）。
 func hasTool(tools []einotool.BaseTool, name string) bool {
 	for _, t := range tools {

@@ -12,7 +12,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/jaykwok/artex/db"
+	"github.com/Arnoedxd/Arnoex/db"
 	einotool "github.com/cloudwego/eino/components/tool"
 )
 

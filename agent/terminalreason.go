@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jaykwok/artex/internal/einoruntime/middleware"
-	"github.com/jaykwok/artex/internal/einoruntime/runner"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/middleware"
+	"github.com/Arnoedxd/Arnoex/internal/einoruntime/runner"
 )
 
 // runTrace retains the latest tool call so an interrupted run can identify the

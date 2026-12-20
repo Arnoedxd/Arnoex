@@ -9,12 +9,12 @@ import (
 )
 
 func Run(m *testing.M) int {
-	dir, err := os.MkdirTemp("", "artex-test-")
+	dir, err := os.MkdirTemp("", "arnoex-test-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
 	defer os.RemoveAll(dir)
-	os.Setenv("ARTEX_DB_PATH", filepath.Join(dir, "test.sqlite"))
+	os.Setenv("ARNOEX_DB_PATH", filepath.Join(dir, "test.sqlite"))
 	return m.Run()
 }

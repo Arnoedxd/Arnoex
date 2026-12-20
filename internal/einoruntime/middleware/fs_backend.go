@@ -1,4 +1,4 @@
-// Package middleware implements ARTEX's CloudWeGo Eino ADK middlewares:
+// Package middleware implements ARNOEX's CloudWeGo Eino ADK middlewares:
 // guard/interrupt approval, settlement wrap-up, compaction+413 reactive retry,
 // skill-gated toolsearch, worker finalizer tracking, and sidequestion capture.
 package middleware

@@ -10,8 +10,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
-	"github.com/jaykwok/artex/llmrec"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
+	"github.com/Arnoedxd/Arnoex/llmrec"
 	"github.com/cloudwego/eino/schema"
 )
 
@@ -38,7 +38,7 @@ func TestEinoChatModelCaptureSessionHeaderAndPromptCacheStability(t *testing.T) 
 		lastWire   string
 	)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		gotHeaders = append(gotHeaders, r.Header.Get("x-artex-session"))
+		gotHeaders = append(gotHeaders, r.Header.Get("x-arnoex-session"))
 		b, _ := io.ReadAll(r.Body)
 		lastWire = string(b)
 		var parsed map[string]any
@@ -56,7 +56,7 @@ func TestEinoChatModelCaptureSessionHeaderAndPromptCacheStability(t *testing.T) 
 		APIKey:           "sk-test",
 		Model:            "claude-eino",
 		Stream:           true,
-		SessionHeaderKey: "x-artex-session",
+		SessionHeaderKey: "x-arnoex-session",
 	}
 	cm, err := cfg.NewChatModel()
 	if err != nil {

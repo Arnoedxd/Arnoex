@@ -21,9 +21,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jaykwok/artex/db"
-	"github.com/jaykwok/artex/purge"
-	"github.com/jaykwok/artex/webshell"
+	"github.com/Arnoedxd/Arnoex/db"
+	"github.com/Arnoedxd/Arnoex/purge"
+	"github.com/Arnoedxd/Arnoex/webshell"
 )
 
 // ---- web-shell workbench HTTP API ----
@@ -313,8 +313,6 @@ func (s *Server) generateShellRecord(taskID int64, req webshell.GenerateRequest,
 		}
 		if k := strings.TrimSpace(req.Key); k != "" {
 			rec.SecretKey = webshell.Key16(k)
-		} else if p, ok := webshell.FindPreset(gen.Preset); ok && p.NeedsKey {
-			rec.SecretKey = webshell.DefaultKey
 		}
 		created, err := s.m.pg.CreateWebShell(rec)
 		if err != nil {

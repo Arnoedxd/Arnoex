@@ -10,17 +10,17 @@ import (
 	"strings"
 	"sync"
 
+	einotools "github.com/Arnoedxd/Arnoex/internal/einoruntime/tools"
 	"github.com/cloudwego/eino/adk"
 	"github.com/cloudwego/eino/adk/middlewares/dynamictool/toolsearch"
 	"github.com/cloudwego/eino/adk/middlewares/plantask"
 	"github.com/cloudwego/eino/adk/middlewares/skill"
 	einotool "github.com/cloudwego/eino/components/tool"
 	"github.com/cloudwego/eino/schema"
-	einotools "github.com/jaykwok/artex/internal/einoruntime/tools"
 	"gopkg.in/yaml.v3"
 )
 
-// SkillEntry holds a parsed SKILL.md including ARTEX's optional `mcps:` gating.
+// SkillEntry holds a parsed SKILL.md including ARNOEX's optional `mcps:` gating.
 type SkillEntry struct {
 	Dir           string
 	Name          string
@@ -76,7 +76,7 @@ type skillFrontmatter struct {
 
 // ScanSkillDir loads all valid <dir>/SKILL.md packages under baseDir.
 // If allowedDirs is non-empty, only subdirectories whose basename is in allowedDirs
-// are included (matching ARTEX's agent_skill_visibility directory-keyed bindings).
+// are included (matching ARNOEX's agent_skill_visibility directory-keyed bindings).
 func ScanSkillDir(baseDir string, allowedDirs map[string]bool) ([]SkillEntry, error) {
 	entries, err := os.ReadDir(baseDir)
 	if os.IsNotExist(err) {
@@ -141,7 +141,7 @@ func parseSkillMarkdown(dir, fallbackName, raw string) (SkillEntry, bool) {
 	}, true
 }
 
-// SkillCatalog implements Eino's skill.Backend over ARTEX's filtered SkillEntries.
+// SkillCatalog implements Eino's skill.Backend over ARNOEX's filtered SkillEntries.
 type SkillCatalog struct {
 	entries []SkillEntry
 	byName  map[string]SkillEntry
@@ -190,7 +190,7 @@ func (c *SkillCatalog) Get(_ context.Context, name string) (skill.Skill, error) 
 	}, nil
 }
 
-// Entry looks up the full ARTEX SkillEntry (including MCPs).
+// Entry looks up the full ARNOEX SkillEntry (including MCPs).
 func (c *SkillCatalog) Entry(name string) (SkillEntry, bool) {
 	e, ok := c.byName[name]
 	return e, ok
@@ -199,7 +199,7 @@ func (c *SkillCatalog) Entry(name string) (SkillEntry, bool) {
 // Entries returns all visible skills in the catalog.
 func (c *SkillCatalog) Entries() []SkillEntry { return c.entries }
 
-// SkillToolSearchConfig configures ARTEX's skill-gated MCP unlocking on top of
+// SkillToolSearchConfig configures ARNOEX's skill-gated MCP unlocking on top of
 // Eino's native skill and dynamictool/toolsearch middlewares (eliminating
 // ExecuteExtraTool envelope wrapping).
 type SkillToolSearchConfig struct {
@@ -364,7 +364,7 @@ func (c *SkillGateController) WrapEnhancedInvokableToolCall(
 }
 
 // BuildSkillAndToolSearchMiddlewares wires Eino's native skill + toolsearch
-// middlewares together with ARTEX's skill-gated MCP unlock controller.
+// middlewares together with ARNOEX's skill-gated MCP unlock controller.
 func BuildSkillAndToolSearchMiddlewares(ctx context.Context, cfg SkillToolSearchConfig) ([]adk.ChatModelAgentMiddleware, *SkillGateController, error) {
 	toolName := cfg.SkillToolName
 	if toolName == "" {

@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jaykwok/artex/agent"
-	einomodel "github.com/jaykwok/artex/internal/einoruntime/model"
-	"github.com/jaykwok/artex/llmrec"
+	"github.com/Arnoedxd/Arnoex/agent"
+	einomodel "github.com/Arnoedxd/Arnoex/internal/einoruntime/model"
+	"github.com/Arnoedxd/Arnoex/llmrec"
 	"github.com/cloudwego/eino/components/model"
 	"github.com/cloudwego/eino/schema"
 )

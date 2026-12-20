@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/jaykwok/artex/db"
+	"github.com/Arnoedxd/Arnoex/db"
 )
 
 // LogLine is one captured backend log entry exposed by the /api/logs endpoints.
@@ -91,7 +91,7 @@ func (s *logSinkT) SetDB(ctx context.Context, pg *db.DB) {
 		// Async writer: picks from channel and inserts into server_logs.
 		// Uses os.Stderr directly to report errors and avoids recursive log calls.
 		go func() {
-			keep, err := strconv.Atoi(os.Getenv("ARTEX_SERVER_LOG_KEEP_ROWS"))
+			keep, err := strconv.Atoi(os.Getenv("ARNOEX_SERVER_LOG_KEEP_ROWS"))
 			if err != nil || keep < 3000 {
 				keep = 0 // no destructive retention by default
 			}
