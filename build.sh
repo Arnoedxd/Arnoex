@@ -182,7 +182,6 @@ package_binary() {
   cp LICENSE NOTICE "$package_root/"
   cp -R THIRD_PARTY_NOTICES "$package_root/"
   cp config.example.json "$package_root/"
-  if [ -f SOURCE-OFFER.md ]; then cp SOURCE-OFFER.md "$package_root/"; fi
   if [ -f README.md ]; then cp README.md "$package_root/"; fi
   (cd "$ARNOEX_PACKAGE_DIR" && zip -q -r -9 "$(basename "$archive")" "$(basename "$package_root")")
   rm -rf "$package_root"

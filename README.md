@@ -241,7 +241,7 @@ flowchart TB
 - **Bug / 功能建议 / 文档反馈**：使用 [Issue 模板](https://github.com/Arnoedxd/Arnoex/issues/new/choose)。
 - **贡献指南**：[CONTRIBUTING.md](CONTRIBUTING.md)；**行为准则**：[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)（投诉使用 https://github.com/contact/report-abuse）。
 - **许可证**：GNU AGPL-3.0，见 [LICENSE](LICENSE)；第三方声明见 [NOTICE](NOTICE) 与 [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES/)。
-- **网络服务源码提供**：修改后对外提供服务时，请按 [SOURCE-OFFER.md](SOURCE-OFFER.md) 在界面/页脚提供实际运行版本的源码链接。
+- **网络服务源码提供**：修改后对外提供服务时，须在界面/页脚提供实际运行版本对应的完整源码链接（优先使用不可变 commit 或受保护 tag，不能只指向不带版本的上游主页）。
 - 使用本项目须遵守适用法律法规、目标授权范围和第三方许可证。
 
 ## 使用边界与免责声明
