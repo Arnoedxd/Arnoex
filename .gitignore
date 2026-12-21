@@ -1,4 +1,4 @@
-﻿# backend
+# backend
 /data/
 *.db
 *.db-wal
@@ -26,6 +26,7 @@ web/tsconfig.tsbuildinfo
 *.swo
 
 # docs
+/docs/
 
 # os
 .DS_Store
@@ -60,6 +61,7 @@ Thumbs.db
 /arnoex-run*.log
 /HANDOFF-*.md
 /MIGRATION-*.md
+/ARNOEX-*-更新详情.md
 
 # Docker 部署生成的本地环境（含密码/密钥，不提交）
 .env
